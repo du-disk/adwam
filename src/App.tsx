@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { TabBar } from './components/TabBar'
 import { ToastHost } from './components/ui'
 import { DEMO } from './lib/supabase'
@@ -72,15 +72,18 @@ function Shell() {
   )
 }
 
+/** Static previews (no server rewrites) use hash URLs. */
+const Router = import.meta.env.VITE_HASH_ROUTER ? HashRouter : BrowserRouter
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <Router>
       <AuthProvider>
         <div className="h-full">
           <Shell />
         </div>
         <ToastHost />
       </AuthProvider>
-    </BrowserRouter>
+    </Router>
   )
 }
