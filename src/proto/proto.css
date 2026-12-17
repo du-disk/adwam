@@ -4,7 +4,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 button:active{transform:scale(.95)}
 .ar{font-family:'Amiri',serif}
 .scroll{scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
-.glass{background:rgba(255,255,255,.64);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.78);box-shadow:0 10px 30px rgba(17,34,28,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.glass{background:rgba(255,255,255,.64);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.78);box-shadow:0 10px 30px rgba(17,34,28,.14),inset 0 1px 0 rgba(255,255,255,.9)}
 .card{background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(17,34,28,.06)}
 @keyframes rise{from{transform:translateY(18px) scale(.98);opacity:.25}to{transform:none;opacity:1}}
 @keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
