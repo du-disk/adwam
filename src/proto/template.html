@@ -1,9 +1,9 @@
 <div ref="{{setRoot}}" class="{{rootCls}}" style="position: relative; width: 390px; height: var(--adwam-h, 844px); overflow: clip; background: #F3F3EF; color: #101814; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
 
-<div class="scroll" ref="{{setScroll}}" onScroll="{{onScroll}}" style="position: relative; z-index: 0; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 44px 16px 130px">
+<div class="scroll" ref="{{setScroll}}" onScroll="{{onScroll}}" style="position: relative; z-index: 0; height: 100%; overflow-y: auto; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 130px">
 
 <sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
-<div style="margin: -44px -16px 0; position: relative">
+<div style="margin: calc(-14px - env(safe-area-inset-top, 0px)) -16px 0; position: relative">
 <div style="position: sticky; top: -44px; height: 392px; z-index: 0; overflow: hidden; transform: scale({{heroZoom}}); transform-origin: center top; opacity: {{heroFade}}">
 <div style="position: absolute; inset: 0; background: {{skyBg}}"></div>
 <svg width="390" height="392" viewBox="0 0 390 392" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none"><circle cx="40" cy="120" r="1.4" fill="#FFFFFF" opacity="{{skyStar}}" style="animation: twinkle 2.6s infinite"></circle><circle cx="120" cy="150" r="1" fill="#FFFFFF" opacity="{{skyStar}}" style="animation: twinkle 3.1s .5s infinite"></circle><circle cx="230" cy="110" r="1.6" fill="#FFFFFF" opacity="{{skyStar}}" style="animation: twinkle 2.2s 1s infinite"></circle><circle cx="350" cy="140" r="1.2" fill="#FFFFFF" opacity="{{skyStar}}" style="animation: twinkle 2.8s .2s infinite"></circle><path d="M225 225A70 70 0 0 1 365 225" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="4 7"></path><circle cx="{{sunX}}" cy="{{sunY2}}" r="30" fill="{{sunCol}}" opacity=".25" style="animation: twinkle 3s infinite"></circle><circle cx="{{sunX}}" cy="{{sunY2}}" r="15" fill="{{sunCol}}"></circle><path d="M0 392V330h40v-26l7-12 7 12v26h26a36 36 0 0 1 72 0h18v-14a16 16 0 0 1 32 0v14h40a52 52 0 0 1 104 0h18v-34l7-13 7 13v34h12v62z" fill="rgba(0,0,0,.3)"></path></svg>
@@ -739,7 +739,7 @@
 
 </div>
 
-<div class="glass" style="position: absolute; top: 0; left: 0; right: 0; height: 96px; box-sizing: border-box; padding-bottom: 14px; border-radius: 0; border-width: 0 0 1px 0; display: flex; align-items: flex-end; justify-content: center; opacity: {{hdrOpacity}}; transform: translateY({{hdrY}}px); pointer-events: none">
+<div class="glass" style="position: absolute; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top, 0px) + 58px); box-sizing: border-box; padding-bottom: 14px; border-radius: 0; border-width: 0 0 1px 0; display: flex; align-items: flex-end; justify-content: center; opacity: {{hdrOpacity}}; transform: translateY({{hdrY}}px); pointer-events: none">
 <div style="font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums">{{hdrTitle}}</div>
 </div>
 
@@ -831,6 +831,6 @@
 </sc-if>
 </div>
 
-<div style="position: absolute; left: 50%; top: 58px; transform: translate(-50%, {{toastY}}); transition: transform .45s cubic-bezier(.3,1.4,.5,1); background: #101814; color: #FFFFFF; font-size: 13px; font-weight: 600; padding: 10px 16px; border-radius: 99px; white-space: nowrap">{{toast}}</div>
+<div style="position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); transform: translate(-50%, {{toastY}}); transition: transform .45s cubic-bezier(.3,1.4,.5,1); background: #101814; color: #FFFFFF; font-size: 13px; font-weight: 600; padding: 10px 16px; border-radius: 99px; white-space: nowrap">{{toast}}</div>
 <div ref="{{setLayer}}" style="position: absolute; inset: 0; pointer-events: none; z-index: 60"></div>
 </div>
