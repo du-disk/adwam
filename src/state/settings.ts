@@ -28,6 +28,8 @@ export interface Settings {
   sedekahMonthlyTarget: number
   quranLast: { surah: number; ayah: number } | null
   khatamTargetDays: number
+  readMode: 'belajar' | 'mushaf' | 'hafalan' | 'terjemah'
+  hafal: Record<number, 1> // global ayah numbers marked as memorised
   set: (p: Partial<Settings>) => void
 }
 
@@ -55,6 +57,8 @@ export const useSettings = create<Settings>()(
       sedekahMonthlyTarget: 500_000,
       quranLast: null,
       khatamTargetDays: 0,
+      readMode: 'belajar',
+      hafal: {},
       set: (p) => set(p),
     }),
     { name: 'adwam-settings', version: 1 },
