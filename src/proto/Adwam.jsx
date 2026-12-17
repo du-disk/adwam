@@ -33,6 +33,17 @@ const atNoon = (s) => new Date(s + 'T12:00:00')
 const shortSrc = (l) => l.replace(/^HR\.\s*(Al-)?/, '').replace(/\s*no\.\s*/, ' ').replace(/\s*\(.*\)$/, '')
 const srcList = (item, short) => (item ? item.sources.filter((x) => x.url).map((x) => ({ url: x.url, label: x.label.replace(/\s*no\.\s*/, ' '), short: shortSrc(x.label), grade: x.grade || '' })) : [])
 /** font size so a letter, a letter with harakat, or a short word fits its box */
+// Shrink the home greeting so "Assalamu'alaikum, <name>" never runs under the profile button.
+let measureCtx = null;
+const greetSize = (text) => {
+  const max = 24, min = 18, room = 286;
+  try {
+    measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
+    measureCtx.font = "800 " + max + "px -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif";
+    const w = measureCtx.measureText(text).width * 0.98;
+    return Math.max(min, Math.min(max, Math.floor(max * room / w))) + 'px';
+  } catch { return (text.length > 22 ? 21 : max) + 'px'; }
+};
 const glyphSize = (ar, big, small) => { const base = (ar || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g, '').length, marks = (ar || '').length - base; const f = base <= 1 ? (marks ? 0.78 : 1) : base === 2 ? 0.7 : base === 3 ? 0.62 : 0.5; return Math.max(small, Math.round(big * f)) + 'px'; };
 const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 
@@ -359,7 +370,7 @@ export default class Adwam extends DCLogic {
       skyBg: 'linear-gradient(170deg, ' + mix(A[2][0], B[2][0]) + ' 0%, ' + mix(A[2][1], B[2][1]) + ' 60%, ' + mix(A[2][2], B[2][2]) + ' 100%)', sunCol: mix(A[3], B[3]), skyStar: lerp(A[5], B[5]).toFixed(2), sunX: (295 - 70 * Math.cos(Math.PI * sunT)).toFixed(1), sunY2: (225 - 70 * Math.sin(Math.PI * sunT)).toFixed(1),
       skies: skyData.map((k, i) => ({ name: k[0], time: k[1], sx: (295 - 70 * Math.cos(Math.PI * k[4])).toFixed(1), sy: (225 - 70 * Math.sin(Math.PI * k[4])).toFixed(1), txtOp: ((1 - clamp(y / 170)) * (1 - Math.min(1, Math.abs(i - cp)) * 0.9)).toFixed(2), txtY: (-y * 0.35).toFixed(1), star: [0.8, 0, 0.15, 0.5, 1][i], label: i === nextIdx ? 'Sholat berikutnya · ' + city : city + ' · ' + (nextTomorrow ? 'besok' : 'hari ini'), chip: i === nextIdx ? 'dalam ' + fmt(secs) : !nextTomorrow && i < nextIdx ? (doneSet.has(WAJIB[i]) ? 'sudah sholat' : 'sudah lewat') : 'nanti', scale: i === s.carIdx ? 1 : 0.93 })),
       carDots: skyData.map((k, i) => { const dd = Math.min(1, Math.abs(i - cp)); return { w: (6 + 14 * (1 - dd)).toFixed(1) + 'px', bg: dd < 0.5 ? '#FFFFFF' : 'rgba(255,255,255,.45)' }; }),
-      greetTop: hourGreet + ' · ' + hj.day + ' ' + HIJRI_MONTHS[hj.month - 1], firstName, initial: firstName.charAt(0).toUpperCase(),
+      greetTop: hourGreet + ' · ' + hj.day + ' ' + HIJRI_MONTHS[hj.month - 1], firstName, greetSize: greetSize("Assalamu'alaikum, " + firstName), initial: firstName.charAt(0).toUpperCase(),
       quick: [],
       dayOffset: (163.4 * (1 - todayDone / 5)).toFixed(1),
       flipDeg: s.flipped ? '180deg' : '0deg', flip: () => set({ flipped: !s.flipped }),
