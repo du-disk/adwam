@@ -116,3 +116,36 @@ export async function fetchSurahNames(): Promise<string[]> {
   await setMeta('surah-names', names)
   return names
 }
+
+/**
+ * Tafsir Kemenag RI per ayah (from the open rioastamal/quran-json data set, taken from
+ * the Kemenag Quran app). Shown labelled as not yet checked by an ustadz; to be replaced
+ * by a manhaj-reviewed tafsir later. Cached in IndexedDB after the first load.
+ */
+const TAFSIR_URLS = [
+  (n: number) => `https://cdn.jsdelivr.net/gh/rioastamal/quran-json@master/surah/${n}.json`,
+  (n: number) => `https://raw.githubusercontent.com/rioastamal/quran-json/master/surah/${n}.json`,
+]
+export const TAFSIR_SOURCE = 'Tafsir Kemenag RI'
+
+export async function fetchTafsir(n: number): Promise<string[]> {
+  const key = 'tafsir-kemenag:' + n
+  const cached = await getMeta<string[] | null>(key, null)
+  if (cached?.length) return cached
+  let lastErr: unknown = null
+  for (const url of TAFSIR_URLS) {
+    try {
+      const res = await fetch(url(n))
+      if (!res.ok) throw new Error('tafsir ' + res.status)
+      const json = (await res.json()) as Record<string, { tafsir?: { id?: { kemenag?: { text?: Record<string, string> } } } }>
+      const text = json[String(n)]?.tafsir?.id?.kemenag?.text ?? {}
+      const list = Array.from({ length: SURAH[n - 1][2] }, (_, i) => (text[String(i + 1)] ?? '').trim())
+      if (!list.some(Boolean)) throw new Error('tafsir empty')
+      await setMeta(key, list)
+      return list
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  throw lastErr
+}
