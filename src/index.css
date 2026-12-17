@@ -1,4 +1,9 @@
-@import 'tailwindcss';
+/* Tailwind without its global reset: the main app is the prototype's own CSS.
+   The few Tailwind screens (login, onboarding, ustadz review) sit inside .tw
+   and get a scoped reset below. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
@@ -44,13 +49,47 @@
   --color-green: #4f9a7f;
 }
 
-@layer base {
 html,
 body,
 #root {
   height: 100%;
+  margin: 0;
 }
-body {
+
+@layer base {
+.tw,
+.tw *,
+.tw ::before,
+.tw ::after {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+.tw button,
+.tw input,
+.tw textarea,
+.tw select {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  letter-spacing: inherit;
+}
+.tw svg,
+.tw img,
+.tw video {
+  display: block;
+  vertical-align: middle;
+}
+.tw img { max-width: 100%; height: auto; }
+.tw h1, .tw h2, .tw h3, .tw h4 { font-size: inherit; font-weight: inherit; }
+.tw a { color: inherit; text-decoration: inherit; }
+.tw ol, .tw ul { list-style: none; }
+.tw textarea { resize: vertical; }
+
+.tw {
+  height: 100%;
+  overflow-y: auto;
   margin: 0;
   background: var(--color-bg);
   color: var(--color-ink);
@@ -60,15 +99,15 @@ body {
   overscroll-behavior-y: none;
 }
 
-button {
+.tw button {
   cursor: pointer;
   font: inherit;
   color: inherit;
 }
-button:not(:disabled):active {
+.tw button:not(:disabled):active {
   transform: scale(0.96);
 }
-button {
+.tw button {
   transition:
     transform 0.2s var(--ease-spring),
     background 0.25s,
@@ -76,20 +115,20 @@ button {
     box-shadow 0.25s;
 }
 
-.ar {
+.tw .ar {
   font-family: var(--font-arabic);
   direction: rtl;
   line-height: 2.1;
 }
 
-.mushaf-madinah .ar {
+.tw .mushaf-madinah .ar {
   font-family: 'Amiri Quran', 'Scheherazade New', serif;
 }
 
 }
 
 @layer components {
-.glass {
+.tw .glass {
   background: rgb(255 255 255 / 0.7);
   backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid rgb(255 255 255 / 0.78);
@@ -97,13 +136,13 @@ button {
     0 10px 30px rgb(17 34 28 / 0.14),
     inset 0 1px 0 rgb(255 255 255 / 0.9);
 }
-[data-theme='dark'] .glass {
+[data-theme='dark'] .tw .glass {
   background: rgb(30 40 35 / 0.7);
   border-color: rgb(255 255 255 / 0.08);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
 }
 
-.card {
+.tw .card {
   background: var(--color-surface);
   border-radius: 24px;
   box-shadow:
@@ -170,29 +209,29 @@ button {
   }
 }
 
-.stagger > * {
+.tw .stagger > * {
   animation: rise 0.6s var(--ease-out-soft) backwards;
 }
-.stagger > *:nth-child(2) { animation-delay: 0.05s; }
-.stagger > *:nth-child(3) { animation-delay: 0.1s; }
-.stagger > *:nth-child(4) { animation-delay: 0.15s; }
-.stagger > *:nth-child(5) { animation-delay: 0.2s; }
-.stagger > *:nth-child(6) { animation-delay: 0.25s; }
-.stagger > *:nth-child(n + 7) { animation-delay: 0.3s; }
+.tw .stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.tw .stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.tw .stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.tw .stagger > *:nth-child(5) { animation-delay: 0.2s; }
+.tw .stagger > *:nth-child(6) { animation-delay: 0.25s; }
+.tw .stagger > *:nth-child(n + 7) { animation-delay: 0.3s; }
 
-.pop {
+.tw .pop {
   animation: pop 0.55s var(--ease-spring);
 }
-.wave-bar {
+.tw .wave-bar {
   width: 4px;
   border-radius: 9px;
   background: var(--color-emerald);
   animation: wave 0.9s ease-in-out infinite;
 }
-.twinkle {
+.tw .twinkle {
   animation: twinkle 2.6s infinite;
 }
-.pulse-ring {
+.tw .pulse-ring {
   animation: pulse-ring 1.4s ease-out infinite;
 }
 

@@ -12,6 +12,10 @@ export interface Settings {
   placeFromGps: boolean
   dailyMinutes: number
   daysPerWeek: number
+  /** Mon..Sun learning days, 1 = active */
+  learnDays: number[]
+  /** monthly kurban deposit plan */
+  kurbanMonthly: number
   ngajiTime: string // "HH:MM"
   notify: Record<WajibKey | 'ngaji', boolean>
   latinOn: boolean
@@ -37,6 +41,8 @@ export const useSettings = create<Settings>()(
       placeFromGps: false,
       dailyMinutes: 10,
       daysPerWeek: 7,
+      learnDays: [1, 1, 1, 1, 1, 1, 1],
+      kurbanMonthly: 500_000,
       ngajiTime: '20:00',
       notify: { subuh: true, dzuhur: true, ashar: true, maghrib: true, isya: true, ngaji: true },
       latinOn: false,

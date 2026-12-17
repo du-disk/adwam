@@ -4,7 +4,8 @@
  * tajwid markup: quran-tajweed, latin: en.transliteration, audio: Mishary Alafasy.
  * Responses are cached by the service worker (stale-while-revalidate) and in IndexedDB.
  */
-import { db } from './db'
+import { db, getMeta, setMeta } from './db'
+import { SURAH } from './surahs'
 
 const API = 'https://api.alquran.cloud/v1'
 export const AUDIO_BASE = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy'
@@ -82,3 +83,36 @@ export function ayahAudio(globalNumber: number) {
 }
 
 export const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'
+
+/** First ayah of each juz (surah, ayah), standard Madinah division. */
+export const JUZ_START: [number, number][] = [
+  [1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41],
+  [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56],
+  [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1],
+]
+
+/** Global ayah number (1..6236) of surah:ayah. */
+export function globalAyah(surah: number, ayah: number) {
+  let n = 0
+  for (let i = 0; i < surah - 1; i++) n += SURAH[i][2]
+  return n + ayah
+}
+
+/** Juz (1..30) of a global ayah number. */
+export function juzOf(global: number) {
+  let j = 1
+  for (let i = 0; i < 30; i++) if (globalAyah(...JUZ_START[i]) <= global) j = i + 1
+  return j
+}
+
+/** Arabic surah names from the API, cached on the device. */
+export async function fetchSurahNames(): Promise<string[]> {
+  const cached = await getMeta<string[] | null>('surah-names', null)
+  if (cached?.length === 114) return cached
+  const res = await fetch(`${API}/surah`)
+  if (!res.ok) throw new Error('names ' + res.status)
+  const json = (await res.json()) as { data: { number: number; name: string }[] }
+  const names = json.data.map((s) => s.name.replace(/^سُورَةُ\s+/, ''))
+  await setMeta('surah-names', names)
+  return names
+}
