@@ -1,0 +1,56 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { DEFAULT_PLACE, type Place, type WajibKey } from '../lib/prayer'
+
+export type Goal = 'nol' | 'lancar' | 'disiplin' | 'ramadhan'
+
+export interface Settings {
+  onboarded: boolean
+  goal: Goal
+  startTahap: number
+  place: Place
+  placeFromGps: boolean
+  dailyMinutes: number
+  daysPerWeek: number
+  ngajiTime: string // "HH:MM"
+  notify: Record<WajibKey | 'ngaji', boolean>
+  latinOn: boolean
+  translationOn: boolean
+  tajwidOn: boolean
+  arabicSize: number // px
+  mushafStyle: 'indonesia' | 'madinah'
+  theme: 'system' | 'light' | 'dark'
+  hideAmounts: boolean
+  sedekahMonthlyTarget: number
+  quranLast: { surah: number; ayah: number } | null
+  khatamTargetDays: number
+  set: (p: Partial<Settings>) => void
+}
+
+export const useSettings = create<Settings>()(
+  persist(
+    (set) => ({
+      onboarded: false,
+      goal: 'nol',
+      startTahap: 1,
+      place: DEFAULT_PLACE,
+      placeFromGps: false,
+      dailyMinutes: 10,
+      daysPerWeek: 7,
+      ngajiTime: '20:00',
+      notify: { subuh: true, dzuhur: true, ashar: true, maghrib: true, isya: true, ngaji: true },
+      latinOn: false,
+      translationOn: true,
+      tajwidOn: true,
+      arabicSize: 30,
+      mushafStyle: 'indonesia',
+      theme: 'system',
+      hideAmounts: false,
+      sedekahMonthlyTarget: 500_000,
+      quranLast: null,
+      khatamTargetDays: 0,
+      set: (p) => set(p),
+    }),
+    { name: 'adwam-settings', version: 1 },
+  ),
+)

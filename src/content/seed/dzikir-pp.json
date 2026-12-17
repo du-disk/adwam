@@ -1,0 +1,153 @@
+[
+ {
+  "id": "dzikir.pp.ayat-kursi",
+  "kind": "dzikir",
+  "group": "pagi-petang",
+  "sort": 1,
+  "title": "Ayat Kursi",
+  "arabic": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ",
+  "latin": "Allahu la ilaha illa huwal-hayyul-qayyum, la ta'khudzuhu sinatuw wa la naum",
+  "translation": "Allah, tidak ada sesembahan yang berhak disembah selain Dia, Yang Maha Hidup lagi terus-menerus mengurus makhluk-Nya; tidak mengantuk dan tidak tidur. (Baca sampai akhir ayat 255.)",
+  "data": {
+   "count": 1,
+   "when": "both"
+  },
+  "sources": [
+   {
+    "label": "QS. Al-Baqarah 255",
+    "url": "https://quran.com/2/255"
+   },
+   {
+    "label": "HR. An-Nasa'i dalam 'Amalul Yaum wal Lailah, Al-Hakim",
+    "grade": "Shahih"
+   }
+  ],
+  "status": "draft"
+ },
+ {
+  "id": "dzikir.pp.al-mu-awwidzat",
+  "kind": "dzikir",
+  "group": "pagi-petang",
+  "sort": 2,
+  "title": "Al-Ikhlas, Al-Falaq, An-Nas",
+  "arabic": "قُلْ هُوَ ٱللَّهُ أَحَدٌ · قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ · قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ",
+  "latin": "Qul huwallahu ahad · Qul a'udzu birabbil-falaq · Qul a'udzu birabbin-nas",
+  "translation": "Baca ketiga surat lengkap, masing-masing 3 kali. \"Cukup bagimu dari segala sesuatu.\"",
+  "data": {
+   "count": 3,
+   "when": "both"
+  },
+  "sources": [
+   {
+    "label": "HR. Abu Dawud 5082",
+    "url": "https://sunnah.com/abudawud:5082",
+    "grade": "Hasan"
+   },
+   {
+    "label": "HR. Tirmidzi 3575",
+    "url": "https://sunnah.com/tirmidhi:3575",
+    "grade": "Hasan"
+   }
+  ],
+  "status": "draft"
+ },
+ {
+  "id": "dzikir.pp.ashbahna-amsaina",
+  "kind": "dzikir",
+  "group": "pagi-petang",
+  "sort": 3,
+  "title": "Ashbahna",
+  "arabic": "أَصْبَحْنَا وَأَصْبَحَ ٱلْمُلْكُ لِلَّهِ، وَٱلْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا ٱللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
+  "latin": "Ashbahna wa ashbahal-mulku lillah, wal-hamdu lillah, la ilaha illallahu wahdahu la syarika lah",
+  "translation": "Kami memasuki waktu pagi dan kerajaan hanya milik Allah, segala puji bagi Allah. Tidak ada sesembahan yang berhak disembah selain Allah semata, tiada sekutu bagi-Nya. (Lanjutan lengkap di buku.)",
+  "data": {
+   "count": 1,
+   "when": "both",
+   "petang": {
+    "title": "Amsaina",
+    "arabic": "أَمْسَيْنَا وَأَمْسَى ٱلْمُلْكُ لِلَّهِ، وَٱلْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا ٱللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
+    "latin": "Amsaina wa amsal-mulku lillah, wal-hamdu lillah, la ilaha illallahu wahdahu la syarika lah",
+    "translation": "Kami memasuki waktu petang dan kerajaan hanya milik Allah, segala puji bagi Allah. Tidak ada sesembahan yang berhak disembah selain Allah semata, tiada sekutu bagi-Nya. (Lanjutan lengkap di buku.)"
+   }
+  },
+  "sources": [
+   {
+    "label": "HR. Muslim 2723",
+    "url": "https://sunnah.com/muslim:2723",
+    "grade": "Shahih"
+   }
+  ],
+  "status": "draft"
+ },
+ {
+  "id": "dzikir.pp.sayyidul-istighfar",
+  "kind": "dzikir",
+  "group": "pagi-petang",
+  "sort": 4,
+  "title": "Sayyidul istighfar",
+  "arabic": "ٱللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا ٱسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَٱغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ ٱلذُّنُوبَ إِلَّا أَنْتَ",
+  "latin": "Allahumma anta rabbi la ilaha illa anta, khalaqtani wa ana 'abduka, wa ana 'ala 'ahdika wa wa'dika mastatha'tu, a'udzu bika min syarri ma shana'tu, abu'u laka bini'matika 'alayya, wa abu'u bidzanbi faghfir li, fa innahu la yaghfirudz-dzunuba illa anta",
+  "translation": "Ya Allah, Engkau Rabbku, tidak ada sesembahan yang berhak disembah selain Engkau. Engkau menciptakanku dan aku hamba-Mu. Aku di atas perjanjian dan janji-Mu semampuku. Aku berlindung kepada-Mu dari keburukan perbuatanku. Aku mengakui nikmat-Mu kepadaku dan mengakui dosaku, maka ampunilah aku. Tidak ada yang mengampuni dosa selain Engkau.",
+  "data": {
+   "count": 1,
+   "when": "both"
+  },
+  "sources": [
+   {
+    "label": "HR. Bukhari 6306",
+    "url": "https://sunnah.com/bukhari:6306",
+    "grade": "Shahih"
+   }
+  ],
+  "status": "draft"
+ },
+ {
+  "id": "dzikir.pp.bismillahilladzi",
+  "kind": "dzikir",
+  "group": "pagi-petang",
+  "sort": 5,
+  "title": "Bismillahilladzi",
+  "arabic": "بِسْمِ ٱللَّهِ ٱلَّذِي لَا يَضُرُّ مَعَ ٱسْمِهِ شَيْءٌ فِي ٱلْأَرْضِ وَلَا فِي ٱلسَّمَاءِ وَهُوَ ٱلسَّمِيعُ ٱلْعَلِيمُ",
+  "latin": "Bismillahilladzi la yadhurru ma'asmihi syai'un fil-ardhi wa la fis-sama', wa huwas-sami'ul-'alim",
+  "translation": "Dengan nama Allah yang bersama nama-Nya tidak ada sesuatu pun di bumi dan di langit yang dapat membahayakan, dan Dia Maha Mendengar lagi Maha Mengetahui.",
+  "data": {
+   "count": 3,
+   "when": "both"
+  },
+  "sources": [
+   {
+    "label": "HR. Abu Dawud 5088",
+    "url": "https://sunnah.com/abudawud:5088",
+    "grade": "Hasan shahih"
+   },
+   {
+    "label": "HR. Tirmidzi 3388",
+    "url": "https://sunnah.com/tirmidhi:3388",
+    "grade": "Hasan shahih"
+   }
+  ],
+  "status": "draft"
+ },
+ {
+  "id": "dzikir.pp.subhanallah-wa-bihamdih",
+  "kind": "dzikir",
+  "group": "pagi-petang",
+  "sort": 6,
+  "title": "Tasbih dan tahmid",
+  "arabic": "سُبْحَانَ ٱللَّهِ وَبِحَمْدِهِ",
+  "latin": "Subhanallahi wa bihamdih",
+  "translation": "Maha Suci Allah dan segala puji bagi-Nya. Dibaca 100 kali.",
+  "data": {
+   "count": 100,
+   "when": "both"
+  },
+  "sources": [
+   {
+    "label": "HR. Muslim 2692",
+    "url": "https://sunnah.com/muslim:2692",
+    "grade": "Shahih"
+   }
+  ],
+  "status": "draft"
+ }
+]

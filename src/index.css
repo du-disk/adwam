@@ -1,0 +1,227 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --color-bg: #f3f3ef;
+  --color-surface: #ffffff;
+  --color-ink: #101814;
+  --color-muted: #5b6660;
+  --color-faint: #8e9590;
+  --color-line: #e2e5e0;
+  --color-soft: #f3f3ef;
+  --color-emerald: #0e5e4a;
+  --color-emerald-dark: #0a4536;
+  --color-green: #2f6f5a;
+  --color-sage: #5e8c78;
+  --color-mint: #e4f1eb;
+  --color-mint-2: #e6ede8;
+  --color-sand: #e3cd9a;
+  --color-gold: #b8975a;
+  --color-gold-dark: #a88b55;
+  --color-cream: #f2ede2;
+  --color-night: #24443b;
+  --color-danger: #c2412d;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif;
+  --font-arabic: 'Amiri Quran', 'Amiri', 'Scheherazade New', serif;
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme='dark'] {
+  --color-bg: #0e1411;
+  --color-surface: #18201c;
+  --color-ink: #eef0ec;
+  --color-muted: #a3ada7;
+  --color-faint: #7b847f;
+  --color-line: #2a332e;
+  --color-soft: #1f2824;
+  --color-mint: #1d3a30;
+  --color-mint-2: #1f2c26;
+  --color-cream: #2b261c;
+  --color-emerald: #5fb393;
+  --color-emerald-dark: #8fd0b5;
+  --color-green: #4f9a7f;
+}
+
+@layer base {
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+button:not(:disabled):active {
+  transform: scale(0.96);
+}
+button {
+  transition:
+    transform 0.2s var(--ease-spring),
+    background 0.25s,
+    color 0.25s,
+    box-shadow 0.25s;
+}
+
+.ar {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  line-height: 2.1;
+}
+
+.mushaf-madinah .ar {
+  font-family: 'Amiri Quran', 'Scheherazade New', serif;
+}
+
+}
+
+@layer components {
+.glass {
+  background: rgb(255 255 255 / 0.7);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.78);
+  box-shadow:
+    0 10px 30px rgb(17 34 28 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+[data-theme='dark'] .glass {
+  background: rgb(30 40 35 / 0.7);
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+}
+
+.card {
+  background: var(--color-surface);
+  border-radius: 24px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 8px 24px rgb(17 34 28 / 0.06);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(18px) scale(0.98);
+    opacity: 0.25;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes pulse-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.stagger > * {
+  animation: rise 0.6s var(--ease-out-soft) backwards;
+}
+.stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.stagger > *:nth-child(5) { animation-delay: 0.2s; }
+.stagger > *:nth-child(6) { animation-delay: 0.25s; }
+.stagger > *:nth-child(n + 7) { animation-delay: 0.3s; }
+
+.pop {
+  animation: pop 0.55s var(--ease-spring);
+}
+.wave-bar {
+  width: 4px;
+  border-radius: 9px;
+  background: var(--color-emerald);
+  animation: wave 0.9s ease-in-out infinite;
+}
+.twinkle {
+  animation: twinkle 2.6s infinite;
+}
+.pulse-ring {
+  animation: pulse-ring 1.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* tajwid colours (alquran.cloud codes) */
+.tj-h, .tj-s { color: #9aa39e; }
+.tj-l { color: #7a8580; }
+.tj-n { color: #8a3fd1; }
+.tj-p { color: #9c4dcc; }
+.tj-o { color: #6b2fb0; }
+.tj-m { color: #4b1e8a; }
+.tj-q { color: #2563c9; }
+.tj-g { color: #c7356a; }
+.tj-f, .tj-c { color: #b25e00; }
+.tj-a, .tj-w { color: #2e7d4f; }
+.tj-u { color: #5e8c78; }
+.tj-i { color: #1f55ad; }
+.tj-d, .tj-b { color: #7a8580; }
+[data-theme='dark'] .tj-n { color: #c79cf0; }
+[data-theme='dark'] .tj-q { color: #7fa8f0; }
+[data-theme='dark'] .tj-g { color: #f08bb0; }
+[data-theme='dark'] .tj-f, [data-theme='dark'] .tj-c { color: #e8a25a; }
+[data-theme='dark'] .tj-a, [data-theme='dark'] .tj-w { color: #6cc28e; }
+[data-theme='dark'] .tj-i { color: #7fa0e0; }
