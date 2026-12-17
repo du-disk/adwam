@@ -28,6 +28,7 @@ export interface Settings {
   sedekahMonthlyTarget: number
   quranLast: { surah: number; ayah: number } | null
   khatamTargetDays: number
+  qari: string
   readMode: 'belajar' | 'mushaf' | 'hafalan' | 'terjemah'
   hafal: Record<number, 1> // global ayah numbers marked as memorised
   set: (p: Partial<Settings>) => void
@@ -57,6 +58,7 @@ export const useSettings = create<Settings>()(
       sedekahMonthlyTarget: 500_000,
       quranLast: null,
       khatamTargetDays: 0,
+      qari: 'ar.alafasy',
       readMode: 'belajar',
       hafal: {},
       set: (p) => set(p),
