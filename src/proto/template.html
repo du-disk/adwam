@@ -188,7 +188,7 @@
 </div>
 </div>
 <div class="card" style="border-radius: 26px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; justify-content: space-between; align-items: center"><div><div style="font-size: 18px; font-weight: 800; letter-spacing: -.02em">Target belajarmu</div><div style="font-size: 13px; color: #5B6660">Atur sesuai kemampuan, yang penting rutin</div></div><div class="{{tbCls}}" style="font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 99px; background: {{tbBadgeBg}}; color: {{tbBadgeFg}}">{{tbBadge}}</div></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><div style="flex: 1; min-width: 0"><div style="font-size: 18px; font-weight: 800; letter-spacing: -.02em">Target belajarmu</div><div style="font-size: 13px; color: #5B6660">Atur sesuai kemampuan, yang penting rutin</div></div><div class="{{tbCls}}" style="flex: 0 0 auto; white-space: nowrap; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 99px; background: {{tbBadgeBg}}; color: {{tbBadgeFg}}">{{tbBadge}}</div></div>
 <div>
 <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600; color: #5B6660">Per hari</span><span style="font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums">{{tMin}} <span style="font-size: 13px; font-weight: 600; color: #5B6660">menit</span></span></div>
 <input type="range" min="5" max="30" step="5" value="{{tMin}}" onInput="{{onTMin}}" aria-label="Menit belajar per hari" style="width: 100%; accent-color: #2F6F5A; margin-top: 6px">
@@ -303,7 +303,7 @@
 <div style="display: flex; flex-wrap: wrap; margin-top: 8px"><sc-for list="{{src.terb}}" as="c"><a href="{{c.url}}" target="_blank" rel="noopener noreferrer" onClick="{{stopProp}}" class="src" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 9px; border-radius: 99px; background: #FFFFFF; color: #6E4B0C; font-size: 12px; font-weight: 700; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,.06); margin: 2px 4px 2px 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12"></path></svg>{{c.label}}<sc-if value="{{c.grade}}"><span style="font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #E4F1EB; color: #0A4536">{{c.grade}}</span></sc-if><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg></a></sc-for></div>
 </div>
 <button onClick="{{goSurah}}" style="height: 56px; border-radius: 18px; border: 0; background: #E4F1EB; color: #0A4536; font-size: 16px; font-weight: 700">{{resultCta}}</button>
-<button onClick="{{closeLesson}}" style="height: 56px; border-radius: 18px; border: 0; background: #101814; color: #FFFFFF; font-size: 16px; font-weight: 700">Kembali ke peta belajar</button>
+<button onClick="{{lessonToMap}}" style="height: 56px; border-radius: 18px; border: 0; background: #101814; color: #FFFFFF; font-size: 16px; font-weight: 700">Kembali ke peta belajar</button>
 </div>
 </sc-if>
 </div>
@@ -398,7 +398,7 @@
 <div style="font-size: 17px; font-weight: 800; color: #101814">{{surahName}} belum bisa dibuka</div>
 <div style="font-size: 13px; line-height: 1.5; color: #5B6660">Sepertinya internet sedang terputus. Cukup sekali terhubung, setelah itu surat ini bisa dibaca tanpa internet.</div>
 <div style="display: flex; gap: 8px; margin-top: 4px">
-<button onClick="{{goQuran}}" style="height: 44px; padding: 0 18px; border-radius: 99px; border: 0; background: #EDEDE8; color: #3B4640; font-size: 14px; font-weight: 700">Daftar surat</button>
+<button onClick="{{goQuranList}}" style="height: 44px; padding: 0 18px; border-radius: 99px; border: 0; background: #EDEDE8; color: #3B4640; font-size: 14px; font-weight: 700">Daftar surat</button>
 <button onClick="{{retrySurah}}" style="height: 44px; padding: 0 20px; border-radius: 99px; border: 0; background: #0E5E4A; color: #FFFFFF; font-size: 14px; font-weight: 700">Coba lagi</button>
 </div>
 </div>
@@ -409,6 +409,7 @@
 <button onClick="{{toggleTr}}" style="height: 40px; padding: 0 14px; border-radius: 99px; border: 0; background: {{trBg}}; color: {{trFg}}; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap">Terjemahan</button>
 <button onClick="{{latinT}}" style="height: 40px; padding: 0 14px; border-radius: 99px; border: 0; background: {{latBg}}; color: {{latFg}}; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap">Latin</button>
 <button onClick="{{playAll}}" style="height: 40px; padding: 0 14px; border-radius: 99px; border: 0; background: #E4F1EB; color: #0A4536; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap">Putar semua</button>
+<button onClick="{{openQari}}" style="height: 40px; padding: 0 14px; border-radius: 99px; border: 0; background: #EDEDE8; color: #3B4640; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap">Qari: {{qariShort}}</button>
 </div>
 <sc-if value="{{tajwidOn}}" hint-placeholder-val="{{ true }}">
 <div class="scroll" style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px">
@@ -448,13 +449,66 @@
 <button onClick="{{arBigger}}" aria-label="Perbesar huruf" style="height: 40px; padding: 0 14px; border-radius: 99px; border: 0; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap; background: #EDEDE8; color: #3B4640; font-size: 17px">A+</button>
 </div>
 <sc-if value="{{showAyat}}" hint-placeholder-val="{{ true }}">
-<div class="card rise" style="position: relative; border-radius: 26px; padding: 18px 16px 22px; background: #FBF6EA; border: 1px solid rgba(184,151,90,.35)">
-<div style="position: absolute; inset: 7px; border-radius: 20px; border: 1px solid rgba(184,151,90,.22); pointer-events: none"></div>
-<div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; color: #A88B55"><div style="flex: 1; height: 1px; background: rgba(184,151,90,.4)"></div><div class="ar" style="font-size: 22px; color: #7A5A1E">سُورَةُ {{surahAr}}</div><div style="flex: 1; height: 1px; background: rgba(184,151,90,.4)"></div></div>
-<div class="ar" dir="rtl" style="text-align: justify; text-align-last: center; font-size: {{readerAr}}; line-height: 2.25; color: #2E2616">
-<sc-for list="{{ayat}}" as="a"><span onClick="{{a.select}}" data-ayah="{{a.no}}" style="background: {{a.mbg}}; border-radius: 10px; transition: background .25s; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone"><sc-for list="{{a.words}}" as="w"><span style="margin-left: .2em"><sc-for list="{{w.segs}}" as="sg"><span style="color: {{sg.c}}">{{sg.t}}</span></sc-for></span></sc-for><span style="display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; margin: 0 .2em; border-radius: 50%; border: 1.5px solid #B8975A; color: #7A5A1E; font-size: .55em; line-height: 1; vertical-align: middle">{{a.noAr}}</span></span></sc-for>
+<div ref="{{setBook}}" onPointerDown="{{pgDown}}" onPointerMove="{{pgMove}}" onPointerUp="{{pgUp}}" onPointerCancel="{{pgCancel}}" style="position: relative; height: calc(var(--adwam-h, 844px) - 250px); min-height: 460px; perspective: 1700px; touch-action: pan-y; user-select: none; -webkit-user-select: none">
+<div style="position: absolute; inset: 0">
+<sc-for list="{{pgUnder}}" as="p">
+<div style="position: absolute; inset: 0; box-sizing: border-box; border-radius: 22px 8px 8px 22px; background: #FBF6EA; border: 1px solid rgba(184,151,90,.4); box-shadow: inset -16px 0 22px -16px rgba(120,90,40,.45), 0 10px 30px rgba(16,24,20,.12); padding: 14px 14px 10px; display: flex; flex-direction: column; overflow: hidden">
+<div style="position: absolute; inset: 7px 9px 7px 7px; border-radius: 17px 5px 5px 17px; border: 1px solid rgba(184,151,90,.25); pointer-events: none"></div>
+<sc-if value="{{p.isPage}}">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #A88B55; padding: 2px 8px 6px"><span>{{p.juz}}</span><span>{{surahName}}</span></div>
+<sc-if value="{{p.first}}"><div style="display: flex; align-items: center; justify-content: center; gap: 10px; color: #A88B55; margin: 2px 6px 0"><div style="flex: 1; height: 1px; background: rgba(184,151,90,.45)"></div><div class="ar" style="font-size: 20px; color: #7A5A1E; line-height: 1.6">سُورَةُ {{surahAr}}</div><div style="flex: 1; height: 1px; background: rgba(184,151,90,.45)"></div></div></sc-if>
+<sc-if value="{{p.bism}}"><div class="ar" style="text-align: center; font-size: 20px; line-height: 1.8; color: #2E2616">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></sc-if>
+<div class="ar" dir="rtl" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px; text-align: justify; text-align-last: center; font-size: {{p.font}}; line-height: 2.15; color: #2E2616">
+<sc-for list="{{p.ayat}}" as="a"><span onClick="{{a.select}}" data-ayah="{{a.no}}" style="background: {{a.mbg}}; border-radius: 10px; transition: background .25s; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone"><sc-for list="{{a.words}}" as="w"><span style="margin-left: .2em"><sc-for list="{{w.segs}}" as="sg"><span style="color: {{sg.c}}">{{sg.t}}</span></sc-for></span></sc-for><span style="display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; margin: 0 .2em; border-radius: 50%; border: 1.5px solid #B8975A; color: #7A5A1E; font-size: .55em; line-height: 1; vertical-align: middle">{{a.noAr}}</span></span></sc-for>
+</div>
+<div style="display: flex; justify-content: center; padding-top: 4px"><div class="ar" style="min-width: 34px; height: 22px; padding: 0 8px; border-radius: 99px; border: 1px solid rgba(184,151,90,.55); color: #7A5A1E; font-size: 14px; line-height: 22px; text-align: center">{{p.pageNo}}</div></div>
+</sc-if>
+<sc-if value="{{p.isEnd}}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 20px">
+<div class="ar" style="font-size: 30px; color: #7A5A1E">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div>
+<div style="font-size: 20px; font-weight: 800; color: #2E2616">{{p.endTitle}}</div>
+<div style="font-size: 13px; color: #6E5A33; line-height: 1.5">{{readText}}</div>
+<button onClick="{{finishRead}}" style="height: 48px; padding: 0 22px; border-radius: 99px; border: 0; background: #0E5E4A; color: #FFFFFF; font-size: 14px; font-weight: 700">Tandai semua sudah dibaca</button>
+<button onClick="{{p.goNext}}" style="height: 44px; padding: 0 20px; border-radius: 99px; border: 1px solid rgba(184,151,90,.6); background: transparent; color: #7A5A1E; font-size: 14px; font-weight: 700">{{p.nextLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="position: absolute; inset: 0; border-radius: 22px 8px 8px 22px; pointer-events: none; background: linear-gradient(270deg, rgba(60,40,10,.5), rgba(60,40,10,0) 60%); opacity: {{pgUnderShade}}"></div>
+</div>
+<div style="position: absolute; inset: 0; transform-origin: right center; transform: rotateY({{pgRot}}deg); transition: {{pgTrans}}; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform">
+<sc-for list="{{pgTop}}" as="p">
+<div style="position: absolute; inset: 0; box-sizing: border-box; border-radius: 22px 8px 8px 22px; background: #FBF6EA; border: 1px solid rgba(184,151,90,.4); box-shadow: inset -16px 0 22px -16px rgba(120,90,40,.45), 0 10px 30px rgba(16,24,20,.12); padding: 14px 14px 10px; display: flex; flex-direction: column; overflow: hidden">
+<div style="position: absolute; inset: 7px 9px 7px 7px; border-radius: 17px 5px 5px 17px; border: 1px solid rgba(184,151,90,.25); pointer-events: none"></div>
+<sc-if value="{{p.isPage}}">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #A88B55; padding: 2px 8px 6px"><span>{{p.juz}}</span><span>{{surahName}}</span></div>
+<sc-if value="{{p.first}}"><div style="display: flex; align-items: center; justify-content: center; gap: 10px; color: #A88B55; margin: 2px 6px 0"><div style="flex: 1; height: 1px; background: rgba(184,151,90,.45)"></div><div class="ar" style="font-size: 20px; color: #7A5A1E; line-height: 1.6">سُورَةُ {{surahAr}}</div><div style="flex: 1; height: 1px; background: rgba(184,151,90,.45)"></div></div></sc-if>
+<sc-if value="{{p.bism}}"><div class="ar" style="text-align: center; font-size: 20px; line-height: 1.8; color: #2E2616">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></sc-if>
+<div class="ar" dir="rtl" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px; text-align: justify; text-align-last: center; font-size: {{p.font}}; line-height: 2.15; color: #2E2616">
+<sc-for list="{{p.ayat}}" as="a"><span onClick="{{a.select}}" data-ayah="{{a.no}}" style="background: {{a.mbg}}; border-radius: 10px; transition: background .25s; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone"><sc-for list="{{a.words}}" as="w"><span style="margin-left: .2em"><sc-for list="{{w.segs}}" as="sg"><span style="color: {{sg.c}}">{{sg.t}}</span></sc-for></span></sc-for><span style="display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; margin: 0 .2em; border-radius: 50%; border: 1.5px solid #B8975A; color: #7A5A1E; font-size: .55em; line-height: 1; vertical-align: middle">{{a.noAr}}</span></span></sc-for>
+</div>
+<div style="display: flex; justify-content: center; padding-top: 4px"><div class="ar" style="min-width: 34px; height: 22px; padding: 0 8px; border-radius: 99px; border: 1px solid rgba(184,151,90,.55); color: #7A5A1E; font-size: 14px; line-height: 22px; text-align: center">{{p.pageNo}}</div></div>
+</sc-if>
+<sc-if value="{{p.isEnd}}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 20px">
+<div class="ar" style="font-size: 30px; color: #7A5A1E">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div>
+<div style="font-size: 20px; font-weight: 800; color: #2E2616">{{p.endTitle}}</div>
+<div style="font-size: 13px; color: #6E5A33; line-height: 1.5">{{readText}}</div>
+<button onClick="{{finishRead}}" style="height: 48px; padding: 0 22px; border-radius: 99px; border: 0; background: #0E5E4A; color: #FFFFFF; font-size: 14px; font-weight: 700">Tandai semua sudah dibaca</button>
+<button onClick="{{p.goNext}}" style="height: 44px; padding: 0 20px; border-radius: 99px; border: 1px solid rgba(184,151,90,.6); background: transparent; color: #7A5A1E; font-size: 14px; font-weight: 700">{{p.nextLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="position: absolute; inset: 0; border-radius: 22px 8px 8px 22px; pointer-events: none; background: linear-gradient(90deg, rgba(60,40,10,.55), rgba(255,255,255,.25)); opacity: {{pgTopShade}}"></div>
 </div>
 </div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<button onClick="{{pgNext}}" aria-label="Halaman berikutnya" style="height: 44px; padding: 0 16px 0 12px; border-radius: 99px; border: 0; background: #0E5E4A; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; opacity: {{pgNextOp}}; transition: opacity .3s"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Berikutnya</button>
+<div style="font-size: 12px; font-weight: 700; color: #5B6660; text-align: center">{{pgLabel}}</div>
+<button onClick="{{pgPrev}}" aria-label="Halaman sebelumnya" style="height: 44px; padding: 0 12px 0 16px; border-radius: 99px; border: 0; background: #EDEDE8; color: #3B4640; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; opacity: {{pgPrevOp}}; transition: opacity .3s">Sebelumnya<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+<div style="font-size: 12px; color: #5B6660; text-align: center; margin-top: -4px">Geser ke kanan untuk membalik halaman, seperti mushaf.</div>
 </sc-if>
 <sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
 <div class="glass pop" style="position: sticky; bottom: 104px; z-index: 6; border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 32px rgba(16,24,20,.18)">
@@ -556,11 +610,12 @@
 <div style="flex: 1; min-width: 0"><div style="font-size: 18px; font-weight: 800; letter-spacing: -.02em">Sholat sunnah</div><div style="font-size: 13px; color: #5B6660">Rawatib 12 rakaat, dhuha, dan witir</div></div>
 </div>
 <div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #5B6660">RAWATIB</div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="border-radius: 18px; border: 1px solid #EDEEEA; overflow: hidden">
 <sc-for list="{{rawatib}}" as="rw" hint-placeholder-count="5">
-<button onClick="{{rw.toggle}}" aria-label="{{rw.aria}}" class="{{rw.cls}}" style="border-radius: 16px; border: 1.5px solid {{rw.bd}}; background: {{rw.bg}}; padding: 10px 12px; display: flex; align-items: center; gap: 10px; text-align: left; color: #101814; transition: background .25s, border-color .25s">
-<span style="width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%; border: 1.5px solid {{rw.bd}}; background: {{rw.dot}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{rw.chk}}"><path d="M5 12l5 5 9-10"></path></svg></span>
-<span style="min-width: 0"><span style="display: block; font-size: 14px; font-weight: 700">{{rw.name}}</span><span style="display: block; font-size: 12px; color: #5B6660">{{rw.rk}} rakaat</span></span>
+<button onClick="{{rw.toggle}}" aria-label="{{rw.aria}}" class="{{rw.cls}}" style="width: 100%; min-height: 54px; border: 0; border-top: 1px solid #F0F1ED; background: {{rw.bg}}; padding: 0 14px; display: flex; align-items: center; gap: 12px; text-align: left; color: #101814; transition: background .25s">
+<span style="width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%; border: 1.5px solid {{rw.bd}}; background: {{rw.dot}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; transition: background .25s, border-color .25s"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{rw.chk}}"><path d="M5 12l5 5 9-10"></path></svg></span>
+<span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{rw.name}}</span>
+<span style="flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #5B6660; background: #F3F3EF; border-radius: 99px; padding: 4px 10px">{{rw.rk}} rakaat</span>
 </button>
 </sc-for>
 </div>
@@ -710,7 +765,7 @@
 
 <sc-if value="{{isProfil}}" hint-placeholder-val="{{ false }}">
 <div class="stagger" style="display: flex; flex-direction: column; gap: 14px; padding-top: 16px">
-<div style="display: flex; align-items: center; justify-content: space-between"><button onClick="{{goHome}}" aria-label="Kembali" class="glass" style="width: 44px; height: 44px; border-radius: 50%; color: #101814; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><div style="font-size: 16px; font-weight: 800">Profil</div><span style="width: 44px"></span></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><button onClick="{{backProfil}}" aria-label="Kembali" class="glass" style="width: 44px; height: 44px; border-radius: 50%; color: #101814; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><div style="font-size: 16px; font-weight: 800">Profil</div><span style="width: 44px"></span></div>
 <div style="position: relative; overflow: hidden; border-radius: 28px; padding: 20px 18px 18px; background: radial-gradient(circle at 50% 0%, #3E6E5F, #24443B 75%); color: #FFFFFF; display: flex; flex-direction: column; align-items: center; text-align: center">
 <svg width="358" height="150" viewBox="0 0 358 150" aria-hidden="true" style="position: absolute; left: 0; top: 0; pointer-events: none"><g transform="translate(40 30) scale(1.4)" fill="none" stroke="#E3CD9A" stroke-width="1.2" opacity=".18"><rect x="-14" y="-14" width="28" height="28"></rect><rect x="-14" y="-14" width="28" height="28" transform="rotate(45)"></rect><circle r="7"></circle></g><g transform="translate(320 110) scale(1.6)" fill="none" stroke="#E3CD9A" stroke-width="1.2" opacity=".18"><rect x="-14" y="-14" width="28" height="28"></rect><rect x="-14" y="-14" width="28" height="28" transform="rotate(45)"></rect><circle r="7"></circle></g></svg>
 <div style="position: relative; width: 84px; height: 96px; border-radius: 42px 42px 18px 18px; background: linear-gradient(180deg, #E3CD9A, #C9B37E); color: #24443B; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; box-shadow: 0 10px 24px rgba(0,0,0,.25)">{{initial}}</div>
@@ -750,6 +805,7 @@
 <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0F1ED; cursor: default"><span style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px; background: #F1F4F2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6F5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600">Mode gelap</span><button onClick="{{darkT}}" aria-label="dark" style="position: relative; width: 51px; height: 31px; flex: 0 0 auto; border-radius: 99px; border: 0; padding: 0; background: {{darkTrack}}; transition: background .25s"><span style="position: absolute; top: 2px; left: {{darkKnob}}; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: left .3s cubic-bezier(.3,1.5,.5,1)"></span></button></div>
 <div style="padding: 18px 14px 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #5B6660; border-top: 1px solid #F0F1ED">SHOLAT &amp; PENGINGAT</div>
 <div onClick="{{openLoc}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0F1ED; cursor: pointer"><span style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px; background: #F1F4F2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6F5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600">Lokasi</span><span style="font-size: 13px; color: #5B6660">{{placeName}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E9590" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
+<div onClick="{{openQari}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0F1ED; cursor: pointer"><span style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px; background: #F1F4F2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6F5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h1v7H5a2 2 0 0 1-2-2v-3zM21 14a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2v-3z"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600">Qari</span><span style="font-size: 13px; color: #5B6660">{{qariShort}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E9590" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
 <div onClick="{{methodInfo}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0F1ED; cursor: pointer"><span style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px; background: #F1F4F2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6F5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 2.5 5 3.5 5 8H7c0-4.5 4.5-5.5 5-8zM5 21v-8h14v8M3 21h18"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600">Metode waktu sholat</span><span style="font-size: 13px; color: #5B6660">Kemenag RI</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E9590" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
 <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0F1ED; cursor: default"><span style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px; background: #F1F4F2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6F5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600">Notifikasi pengingat</span><button onClick="{{notifT}}" aria-label="notif" style="position: relative; width: 51px; height: 31px; flex: 0 0 auto; border-radius: 99px; border: 0; padding: 0; background: {{notifTrack}}; transition: background .25s"><span style="position: absolute; top: 2px; left: {{notifKnob}}; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: left .3s cubic-bezier(.3,1.5,.5,1)"></span></button></div>
 <sc-if value="{{demo}}"><div onClick="{{cycleRole}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0F1ED; cursor: pointer"><span style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px; background: #F1F4F2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6F5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600">Mode coba · peran {{roleName}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E9590" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div></sc-if><sc-if value="{{isReviewer}}"><div onClick="{{goUstadz}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0F1ED; cursor: pointer"><span style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px; background: #F1F4F2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6F5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600">Review konten (ustadz)</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E9590" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div></sc-if>
@@ -924,6 +980,21 @@
 </div>
 <div style="font-size: 13px; color: #5B6660">Pembayaran lewat halaman dukungan pihak luar. Bukan sedekah, bukan zakat.</div>
 <button onClick="{{coffeeGo}}" style="height: 52px; border-radius: 16px; border: 0; background: #2F6F5A; color: #FFFFFF; font-size: 15px; font-weight: 800">Lanjut traktir {{coffeePrice}}</button>
+</div>
+</sc-if>
+<sc-if value="{{sheetQari}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; font-weight: 700; color: #2F6F5A; letter-spacing: .06em; text-align: center">QARI</div>
+<div style="font-size: 22px; font-weight: 800; letter-spacing: -.02em; text-align: center">Pilih suara bacaan</div>
+<div style="font-size: 13px; color: #5B6660; text-align: center; margin-top: -6px">Ketuk putar untuk mendengar contoh Al-Fatihah ayat 1.</div>
+<div style="border-radius: 18px; border: 1px solid #EEF0EC; overflow: hidden">
+<sc-for list="{{qaris}}" as="qr">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 10px 0 14px; border-top: 1px solid #F0F1ED; background: {{qr.bg}}; transition: background .25s">
+<button onClick="{{qr.pick}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; text-align: left; color: #101814; font-size: 15px; font-weight: 600; min-height: 56px"><span style="width: 20px; height: 20px; border-radius: 50%; border: 2px solid {{qr.ring}}; display: flex; align-items: center; justify-content: center; flex: 0 0 auto"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{qr.dot}}; transition: background .2s"></span></span>{{qr.name}}</button>
+<button onClick="{{qr.sample}}" aria-label="{{qr.sampleLabel}}" style="width: 38px; height: 38px; border-radius: 50%; border: 0; background: {{qr.playBg}}; color: {{qr.playFg}}; display: flex; align-items: center; justify-content: center; flex: 0 0 auto"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{qr.icon}}"></path></svg></button>
+</div>
+</sc-for>
+</div>
 </div>
 </sc-if>
 <sc-if value="{{sheetLoc}}">

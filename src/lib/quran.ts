@@ -6,6 +6,7 @@
  */
 import { db, getMeta, setMeta } from './db'
 import { SURAH } from './surahs'
+import { useSettings } from '../state/settings'
 
 const API = 'https://api.alquran.cloud/v1'
 export const AUDIO_BASE = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy'
@@ -78,8 +79,20 @@ export async function fetchSurah(n: number): Promise<SurahText> {
   return surah
 }
 
-export function ayahAudio(globalNumber: number) {
-  return `${AUDIO_BASE}/${globalNumber}.mp3`
+/** Reciters available per ayah on the Islamic Network CDN (same source as alquran.cloud). */
+export const QARI = [
+  { id: 'ar.alafasy', name: 'Misyari Rasyid Al-Afasy' },
+  { id: 'ar.abdurrahmaansudais', name: 'Abdurrahman As-Sudais' },
+  { id: 'ar.saoodshuraym', name: "Su'ud Asy-Syuraim" },
+  { id: 'ar.mahermuaiqly', name: 'Maher Al-Muaiqly' },
+  { id: 'ar.husary', name: 'Mahmud Khalil Al-Husary' },
+  { id: 'ar.minshawi', name: 'Muhammad Shiddiq Al-Minsyawi' },
+] as const
+
+/** Audio URLs for one ayah, best bitrate first (not every reciter has every bitrate). */
+export function ayahAudio(globalNumber: number, qari?: string): string[] {
+  const id = qari || useSettings.getState().qari || 'ar.alafasy'
+  return [128, 192, 64].map((b) => `https://cdn.islamic.network/quran/audio/${b}/${id}/${globalNumber}.mp3`)
 }
 
 export const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'
