@@ -241,7 +241,7 @@
 <div class="stagger" style="display: flex; flex-direction: column; gap: 16px">
 <div style="padding: 0 4px"><div style="font-size: 13px; font-weight: 600; color: #5B6660">{{stepWord}} {{stepNo}} dari {{stepTotal}}</div><div style="font-size: 28px; font-weight: 800; letter-spacing: -.03em">{{learnTitle}}</div></div>
 <div data-se="lesson" class="card" style="border-radius: 32px; padding: 18px 20px 20px; display: flex; flex-direction: column; align-items: center">
-<div class="ar pop" style="font-size: 150px; line-height: 1.25; color: #0E5E4A">{{letter.ar}}</div>
+<div class="ar pop" dir="rtl" style="height: 200px; display: flex; align-items: center; justify-content: center; max-width: 100%; white-space: nowrap; font-size: {{letter.size}}; line-height: 1.9; color: #0E5E4A">{{letter.ar}}</div>
 <div style="height: 40px; display: flex; align-items: center; gap: 6px">
 <sc-if value="{{playing}}" hint-placeholder-val="{{ false }}">
 <div class="bar"></div><div class="bar" style="animation-delay: .15s"></div><div class="bar" style="animation-delay: .3s"></div><div class="bar" style="animation-delay: .45s"></div><div class="bar" style="animation-delay: .6s"></div>
@@ -271,7 +271,7 @@
 <div style="padding: 0 4px"><div style="font-size: 13px; font-weight: 600; color: #5B6660">Kuis {{qNo}} dari {{qTotal}}</div><div style="font-size: 28px; font-weight: 800; letter-spacing: -.03em">{{quizQ}}</div></div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{quiz}}" as="q" hint-placeholder-count="3">
-<button onClick="{{q.pick}}" class="ar card" aria-label="{{q.name}}" style="height: 120px; border-radius: 24px; border: 2px solid {{q.border}}; background: {{q.bg}}; color: #101814; font-size: 60px">{{q.ar}}</button>
+<button onClick="{{q.pick}}" class="ar card" aria-label="{{q.name}}" style="height: 120px; border-radius: 24px; border: 2px solid {{q.border}}; background: {{q.bg}}; color: #101814; font-size: {{q.size}}; line-height: 1.9; padding: 0; overflow: hidden; white-space: nowrap">{{q.ar}}</button>
 </sc-for>
 </div>
 <div style="border-radius: 18px; padding: 14px 16px; background: {{quizBg}}; color: {{quizColor}}; font-size: 15px; font-weight: 700; text-align: center; transition: background .25s">{{quizMsg}}</div>

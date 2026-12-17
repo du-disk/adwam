@@ -32,6 +32,8 @@ const isoDay = (d) => today(d)
 const atNoon = (s) => new Date(s + 'T12:00:00')
 const shortSrc = (l) => l.replace(/^HR\.\s*(Al-)?/, '').replace(/\s*no\.\s*/, ' ').replace(/\s*\(.*\)$/, '')
 const srcList = (item, short) => (item ? item.sources.filter((x) => x.url).map((x) => ({ url: x.url, label: x.label.replace(/\s*no\.\s*/, ' '), short: shortSrc(x.label), grade: x.grade || '' })) : [])
+/** font size so a letter, a letter with harakat, or a short word fits its box */
+const glyphSize = (ar, big, small) => { const base = (ar || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g, '').length, marks = (ar || '').length - base; const f = base <= 1 ? (marks ? 0.78 : 1) : base === 2 ? 0.7 : base === 3 ? 0.62 : 0.5; return Math.max(small, Math.round(big * f)) + 'px'; };
 const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 
 export default class Adwam extends DCLogic {
@@ -461,7 +463,7 @@ export default class Adwam extends DCLogic {
       closeLesson: () => { top(); if (this.mr && this.mr.state === 'recording') this.mr.stop(); stopAudio(); set({ bView: 'map', y: 0, recording: false, playing: false }); },
       lessonPct: (progress * 100).toFixed(0) + '%',
       isLearn: s.stage === 'learn', isQuiz: s.stage === 'quiz', isResult: s.stage === 'result',
-      stepNo: s.step + 1, stepTotal: units.length, stepWord: isT1 ? 'Huruf' : 'Bacaan', letter: { ar: unit.ar, name: unit.latin, tip: unit.note || (isT1 ? 'Dengar contoh, lalu tirukan bunyi huruf ' + unit.latin : 'Dibaca "' + unit.latin + '"') }, learnTitle: isT1 ? 'Kenali huruf ' + unit.latin : 'Baca: ' + unit.latin,
+      stepNo: s.step + 1, stepTotal: units.length, stepWord: isT1 ? 'Huruf' : 'Bacaan', letter: { ar: unit.ar, size: glyphSize(unit.ar, 150, 54), name: unit.latin, tip: unit.note || (isT1 ? 'Dengar contoh, lalu tirukan bunyi huruf ' + unit.latin : 'Dibaca "' + unit.latin + '"') }, learnTitle: isT1 ? 'Kenali huruf ' + unit.latin : 'Baca: ' + unit.latin,
       playing: s.playing, notPlaying: !s.playing, play: () => { if (s.sheet === 'rule') { if (s.ruleAyah) playAudio(ayahAudio(s.ruleAyah)).then((a) => { if (!a) toast('Audio butuh internet'); }); else toast('Ketuk kata berwarna di ayat untuk mendengar contohnya'); return; } if (unit.audio) { set({ playing: true }); playAudio(unit.audio, () => this.setState({ playing: false })); } else { flash('playing', 1500); if (!this.noAudioToast) { this.noAudioToast = true; toast('Contoh suara dari ustadz menyusul, insya Allah'); } } },
       recording: s.recording, recordLabel: s.recording ? 'Berhenti merekam' : 'Rekam suaramu',
       recordDot: s.recording ? '24px' : '30px', recordRadius: s.recording ? '6px' : '50%',
@@ -472,7 +474,7 @@ export default class Adwam extends DCLogic {
       nextLabel: s.step < units.length - 1 ? (isT1 ? 'Huruf berikutnya' : 'Bacaan berikutnya') : 'Lanjut ke kuis',
       next: () => { if (this.mr && this.mr.state === 'recording') this.mr.stop(); if (s.step < units.length - 1) { set({ step: s.step + 1, recorded: false, recording: false, playing: false }); this.loadRec(lesson.id + ':' + (s.step + 1)); } else set({ stage: 'quiz', qIdx: 0, pick: null, firstTry: true, recording: false }); },
       qNo: s.qIdx + 1, qTotal: qTotal, qTarget: qT.latin, quizQ: isT1 ? 'Mana huruf ' + qT.latin + '?' : 'Mana bacaan "' + qT.latin + '"?',
-      quiz: qq.opts.map((li) => { const l = units[li], picked = s.pick === l.ar, ok = l.ar === qT.ar; return { ar: l.ar, name: l.latin, pick: () => { if (right) return; vib(ok ? 8 : 20); set({ pick: l.ar, score: s.score + (ok && s.firstTry ? 1 : 0), firstTry: ok ? s.firstTry : false }); }, border: picked ? (ok ? '#0E5E4A' : '#D93A2B') : '#FFFFFF', bg: picked ? (ok ? '#E4F1EB' : '#FCEAE8') : '#FFFFFF' }; }),
+      quiz: qq.opts.map((li) => { const l = units[li], picked = s.pick === l.ar, ok = l.ar === qT.ar; return { ar: l.ar, size: glyphSize(l.ar, 60, 26), name: l.latin, pick: () => { if (right) return; vib(ok ? 8 : 20); set({ pick: l.ar, score: s.score + (ok && s.firstTry ? 1 : 0), firstTry: ok ? s.firstTry : false }); }, border: picked ? (ok ? '#0E5E4A' : '#D93A2B') : '#FFFFFF', bg: picked ? (ok ? '#E4F1EB' : '#FCEAE8') : '#FFFFFF' }; }),
       quizRight: right,
       quizMsg: s.pick === null ? 'Pilih salah satu' : right ? 'Benar, itu ' + (isT1 ? 'huruf ' : '') + qT.latin : 'Belum tepat, coba lagi ya',
       quizBg: s.pick === null ? '#EDEDE8' : right ? '#E4F1EB' : '#FCEAE8', quizColor: s.pick === null ? '#5B6660' : right ? '#0A4536' : '#A62B1F',
