@@ -90,7 +90,7 @@ export default class Adwam extends DCLogic {
     this.state = { tab: 'home', bView: 'map', qView: 'list', stage: 'learn', step: 0, qIdx: 0, firstTry: true, score: 0, recCount: 0, playing: false, recording: false, recorded: false, pick: null,
       y: 0, sheet: null, rule: null, word: '', tafsir: {}, seen: {}, playAyat: null,
       navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, rainMore: false, refUrl: null, refLabel: '', refLoaded: false, wx: null, wxDemo: -1, wxFail: false, flipped: false,
-      sunTab: 0, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
+      sunTab: 0, tEdit: false, sedTEdit: false, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
       sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, kGot: false, kAsk: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
       seg: 1, toast: '', toastOn: false, coinKey: false, cofIdx: 1,
       lessonId: null, quizSet: [], t0: 0, lessonTime: '0:00', surahN: 1, surahData: null, names: null, locBusy: false };
@@ -867,6 +867,7 @@ export default class Adwam extends DCLogic {
       streakDeg: s.streakFlip ? '180deg' : '0deg', flipStreak: () => { vib(6); set({ streakFlip: !s.streakFlip }); },
       lessonDots: (cur ? cur.data.units.slice(0, 3) : []).map((u, i) => ({ ar: u.ar, y: glyphShift(u.ar, 16), bg: i === 0 ? '#2F6F5A' : '#F1F4F2', fg: i === 0 ? '#FFFFFF' : '#5B6660' })),
       ...(() => { const g = cur && cur.data.units[0] ? cur.data.units[0].ar : 'ق', n = g.replace(/[\u064B-\u065F\u0670\s]/g, '').length, px = n <= 1 ? 44 : n === 2 ? 34 : n === 3 ? 27 : 22; return { lessonGlyph: g, lessonGlyphPx: px + 'px', lessonGlyphY: glyphShift(g, px) }; })(), curTahap, curTahapName: tahapInfo.title, lessonTitle: cur ? cur.title : 'Semua pelajaran selesai', lessonMin: cur ? cur.data.minutes : 0,
+      tahapPctW: Math.max(3, tahap1) + '%', tahapPctT: tahap1 + '% tahap ini', tEditOn: !!s.tEdit, tEditT: () => { vib(4); set({ tEdit: !s.tEdit }); }, tEditLabel: s.tEdit ? 'Tutup' : 'Ubah',
       tahapHint: cur ? 'lanjut ' + cur.data.minutes + ' menit lagi' : 'selesai, alhamdulillah',
       lessonRing: (157.1 * (1 - tahap1 / 100)).toFixed(1),
       juzShort: juz.toFixed(1).replace('.', ','),
@@ -1120,6 +1121,31 @@ export default class Adwam extends DCLogic {
           calPrev: () => { vib(4); set({ fmOff: fm - 1 }); }, calNext: () => { vib(4); set({ fmOff: fm + 1 }); }, calToday: () => { vib(4); set({ fmOff: 0 }); }, calTodayOn: fm !== 0, cells,
           legend: [['senin', 'Senin/Kamis'], ['bidh', 'Ayyamul Bidh'], ['arafah', 'Arafah'], ['asyura', "Asyura/Tasu'a"], ['syawal', 'Syawal'], ['ramadhan', 'Ramadhan']].map((x) => ({ c: FAST_COLOR[x[0]], t: x[1] })),
           plannedSoon, hasPlanned: plannedSoon.length > 0,
+          ...(() => {
+            // Upcoming sunnah fasts (and any planned day) in the next 45 days, nearest first.
+            const out = []; const SH = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+            for (let i = 0; i < 45 && out.length < 5; i++) {
+              const inf = i === 0 ? ti : dayInfo(addDays(now, i), off), k = kindOf(inf), pl = P.plan[inf.key], dn = P.done[inf.key];
+              if (inf.forbid || k === 'ramadhan' || (!k && !pl) || (i === 0 && (dn || tnow >= subuhT && !pl))) continue;
+              const kk = pl && pl !== 'lain' ? pl : k, last = out[out.length - 1];
+              // Consecutive days of the same fast (Ayyamul Bidh, Tasu'a-Asyura, Syawal) become one row.
+              if (last && last.kk === kk && last.lastI === i - 1 && kk !== 'senin' && kk !== 'kamis') { last.infs.push(inf); last.lastI = i; continue; }
+              out.push({ kk, infs: [inf], i, lastI: i });
+            }
+            const rows = out.slice(0, 4).map((g) => {
+              const f = g.infs[0], l = g.infs[g.infs.length - 1], all = g.infs.every((x) => P.plan[x.key]), n = g.infs.length;
+              const range = n > 1 ? f.date.getDate() + '–' + l.date.getDate() + ' ' + MONN[l.date.getMonth()].slice(0, 3) + ' · ' : '';
+              return { dow: SH[f.date.getDay()], dnum: String(f.date.getDate()), mon: MONN[f.date.getMonth()].slice(0, 3), label: (g.kk ? FAST_LABEL[g.kk] : 'Puasa'), col: g.kk ? FAST_COLOR[g.kk] : '#2F6F5A',
+                sub: range + (g.i === 0 ? 'Hari ini' : g.i === 1 ? 'Besok' : g.i + ' hari lagi'), on: all, off: !all, btn: all ? 'Direncanakan' : 'Ikut puasa',
+                tg: (e) => { if (e) e.stopPropagation(); vib([6, 30, 8]); const pl = Object.assign({}, P.plan); if (all) g.infs.forEach((x) => delete pl[x.key]); else g.infs.forEach((x) => { pl[x.key] = kindOf(x) || 'lain'; }); setP({ plan: pl }); toast(all ? 'Rencana puasa dibatalkan' : 'Insya Allah puasa ' + (n > 1 ? n + ' hari' : DAYN[f.date.getDay()]) + '. Sahur sampai adzan Subuh.'); },
+                open: () => { vib(5); set({ sheet: 'fast', fastSel: f.key }); } };
+            });
+            const used = new Set(grid.filter(Boolean).map((c) => kindOf(c)).filter(Boolean));
+            const forbidHere = grid.some((c) => c && c.forbid);
+            return { upList: rows, upOn: rows.length > 0, upNone: rows.length === 0,
+              legendLite: [['senin', 'Senin/Kamis', ['senin', 'kamis']], ['bidh', 'Ayyamul Bidh', ['bidh']], ['arafah', 'Arafah', ['arafah']], ['asyura', "Asyura/Tasu'a", ['asyura', 'tasua']], ['syawal', 'Syawal', ['syawal']], ['ramadhan', 'Ramadhan', ['ramadhan']]].filter((x) => x[2].some((k) => used.has(k))).map((x) => ({ c: FAST_COLOR[x[0]], t: x[1] })),
+              forbidHere };
+          })(),
           qadhaN: P.qadhaHide ? '••' : String(P.qadha || 0), qadhaSub: !P.qadha ? 'Tidak ada utang puasa. Alhamdulillah.' : 'hari yang perlu diganti sebelum Ramadhan berikutnya',
           qadhaMinus: () => { vib(4); setP({ qadha: Math.max(0, (P.qadha || 0) - 1) }); }, qadhaPlus: () => { vib(4); setP({ qadha: (P.qadha || 0) + 1 }); },
           qadhaEye: () => { vib(4); setP({ qadhaHide: !P.qadhaHide }); }, qadhaEyeLabel: P.qadhaHide ? 'Tampilkan jumlah' : 'Sembunyikan jumlah', qadhaEyeIcon: P.qadhaHide ? 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A9.6 9.6 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.5M6.3 6.3C4.3 7.6 2.8 9.6 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3' : 'M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
@@ -1193,6 +1219,7 @@ export default class Adwam extends DCLogic {
         return { kWeeks: Math.max(0, Math.ceil((eid - now) / (7 * dayMs))), kTargetText: rp(kTarget), kRemainText: rp(rem), jarY: (40 + 92 * (1 - kPct / 100)).toFixed(1), kCls2: s.coinKey ? 'tA' : 'tB', coinCls: s.coinKey ? 'coinA' : 'coinB',
           eidLabel: 'Idul Adha ' + eh.year + ' H · ± ' + eid.getDate() + ' ' + MON[eid.getMonth()] + ' ' + eid.getFullYear(),
           kTypes: [['kambing', 'Kambing'], ['sapi-1-7', 'Patungan sapi'], ['sapi', 'Sapi']].map((k, i) => ({ name: k[1], price: (i === 1 ? '1/7 · ' : '') + rupiahShort(ANIMALS[k[0]].price).replace(' ', ''), bd: i === kTypeIdx ? '#A88B55' : '#EEE8DA', bg: i === kTypeIdx ? '#FAF7EF' : '#FFFFFF', pick: () => { vib(5); this.saveKurbanType(i); } })),
+          kEidShort: '± ' + eid.getDate() + ' ' + MON[eid.getMonth()] + ' ' + eid.getFullYear(), kWeeksText: Math.max(0, Math.ceil((eid - now) / (7 * dayMs))) + ' pekan', kNeedText: rem === 0 ? 'Tercapai' : rp(need) + '/bulan', kTypeName: ['Kambing', 'Patungan sapi (1/7)', 'Sapi'][kTypeIdx],
           kMiles: [25, 50, 75].map((m) => ({ l: m + '%', bg: kPct >= m ? '#FFFFFF' : '#E2D8C2' })),
           kMonthly: kMonthly, kMonthlyText: rp(kMonthly), onKMonthly: (e) => setS({ kurbanMonthly: Number(e.target.value) }),
           kPlan: rem === 0 ? 'Alhamdulillah, target tercapai' : ok ? 'Tercapai ± ' + MON[finD.getMonth()] + ' ' + finD.getFullYear() + ', sebelum Idul Adha' : 'Belum cukup. Butuh ' + rp(need) + '/bulan agar tercapai', kPlanFg: rem === 0 || ok ? '#2F6F5A' : '#A8642E', kPlanCls: '',
@@ -1203,22 +1230,27 @@ export default class Adwam extends DCLogic {
         const hide = st.hideAmounts, mask = (txt) => (hide ? 'Rp •••••' : txt), target = st.sedekahMonthlyTarget || 300000, pct = Math.min(100, Math.round(sedekah / target * 100));
         const byDay = {}; sedMonth.forEach((r) => { const dd = +r.date.slice(8); (byDay[dd] = byDay[dd] || []).push(r); });
         const y0 = now.getFullYear(), m0 = now.getMonth(), nDays = new Date(y0, m0 + 1, 0).getDate(), lead = (new Date(y0, m0, 1).getDay() + 6) % 7, todayD = now.getDate();
-        const cal = ['S', 'S', 'R', 'K', 'J', 'S', 'M'].map((x) => ({ t: x, bg: 'transparent', fg: '#CFE0D8', bd: '0', op: 1, aria: x, pick: () => {} }));
-        for (let k = 0; k < lead; k++) cal.push({ t: '', bg: 'transparent', fg: '#FFFFFF', bd: '0', op: 0, aria: '', pick: () => {} });
-        for (let dd = 1; dd <= nDays; dd++) { const has = !!byDay[dd], fut = dd > todayD, sel = dd === s.sedDay; cal.push({ t: String(dd), aria: dd + ' ' + MONTH[m0] + (has ? ', ada sedekah' : ''), bg: has ? (sel ? '#E3CD9A' : 'rgba(227,205,154,.45)') : sel ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.07)', fg: has && sel ? '#24443B' : '#FFFFFF', bd: dd === todayD ? '1.5px solid #E3CD9A' : '0', op: fut ? 0.35 : 1, pick: () => { if (!fut) { vib(4); set({ sedDay: dd, bumpKey: !s.bumpKey }); } } }); }
+        const cal = ['S', 'S', 'R', 'K', 'J', 'S', 'M'].map((x) => ({ t: x, bg: 'transparent', fg: '#8E9590', bd: '0', op: 1, aria: x, dot: 'transparent', pick: () => {} }));
+        for (let k = 0; k < lead; k++) cal.push({ t: '', bg: 'transparent', fg: '#FFFFFF', bd: '0', op: 0, aria: '', dot: 'transparent', pick: () => {} });
+        for (let dd = 1; dd <= nDays; dd++) { const has = !!byDay[dd], fut = dd > todayD, sel = dd === s.sedDay; cal.push({ t: String(dd), aria: dd + ' ' + MONTH[m0] + (has ? ', ada sedekah' : ''), bg: sel ? '#2F6F5A' : has ? '#E1EEE7' : '#F5F5F1', fg: sel ? '#FFFFFF' : has ? '#1F5A48' : '#3B4640', bd: dd === todayD && !sel ? '1.5px solid #2F6F5A' : '0', op: fut ? 0.35 : 1, dot: has ? (sel ? '#E3CD9A' : '#2F6F5A') : 'transparent', pick: () => { if (!fut) { vib(4); set({ sedDay: dd, bumpKey: !s.bumpKey }); } } }); }
         const presets = [10000, 20000, 50000, 100000];
         const dayRows = byDay[s.sedDay] || [], dayTxt = dayRows.length ? s.sedDay + ' ' + MON[m0] + ': ' + mask(rp(dayRows.reduce((a, r) => a + r.amount, 0))) + ' · ' + dayRows.map((r) => CAT[catIdx[r.category]][0]).join(', ') : s.sedDay + ' ' + MON[m0] + ': belum ada catatan';
         const whenL = (dt) => (dt === date ? 'Hari ini' : (() => { const x = atNoon(dt); return DAYN[x.getDay()] + ', ' + x.getDate() + ' ' + MON[x.getMonth()]; })());
-        const logs = d.sedekah.map((r) => ({ what: 'Sedekah ' + CAT[catIdx[r.category]][0].toLowerCase(), amt: r.amount, cat: catIdx[r.category], date: r.date, at: r.updated_at, id: r.id, t: 'sedekah' })).concat(d.deposits.map((r) => ({ what: 'Setoran kurban', amt: r.amount, cat: 4, date: r.date, at: r.updated_at, id: r.id, t: 'kurban' }))).sort((a, b) => (b.date + b.at).localeCompare(a.date + a.at)).slice(0, 8);
+        const logs = d.sedekah.map((r) => ({ what: 'Sedekah ' + CAT[catIdx[r.category]][0].toLowerCase(), amt: r.amount, cat: catIdx[r.category], date: r.date, at: r.updated_at, id: r.id, t: 'sedekah' })).concat(d.deposits.map((r) => ({ what: 'Setoran kurban', amt: r.amount, cat: 4, date: r.date, at: r.updated_at, id: r.id, t: 'kurban' }))).sort((a, b) => (b.date + b.at).localeCompare(a.date + a.at)).slice(0, 30);
         return { monthLabel: MONTH[m0].toUpperCase() + ' ' + y0, sedRing: (245 * (1 - pct / 100)).toFixed(1), sedPct: pct + '%', sedShow: mask(rp(sedekah)), sedEye: hide ? 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.5 6.6C3.8 8.3 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1' : 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', sedHideAria: hide ? 'Tampilkan nominal' : 'Sembunyikan nominal', sedHideT: () => setS({ hideAmounts: !hide }),
           sedTargetText: rp(target), sedTMinus: () => setS({ sedekahMonthlyTarget: Math.max(50000, target - 50000) }), sedTPlus: () => setS({ sedekahMonthlyTarget: target + 50000 }),
           sedCal: cal, sedDayText: dayTxt, sedDayCls: s.bumpKey ? 'tA' : 'tB',
+          sedBarW: Math.max(2, pct) + '%', sedTargetLine: hide ? pct + '% dari target' : pct + '% dari target ' + rp(target), sedRemain: sedekah >= target ? 'Target bulan ini tercapai, alhamdulillah' : hide ? 'Terus semangat bersedekah' : 'Kurang ' + rp(target - sedekah) + ' lagi',
+          sedTEditOn: !!s.sedTEdit, sedTEditT: () => { vib(4); set({ sedTEdit: !s.sedTEdit }); }, sedTEditLabel: s.sedTEdit ? 'Selesai' : 'Ubah target',
+          sedDaysN: Object.keys(byDay).length + ' hari', sedCountN: sedMonth.length + ' kali', sedTopCat: (() => { const m = {}; sedMonth.forEach((r) => { m[r.category] = (m[r.category] || 0) + r.amount; }); const k = Object.keys(m).sort((a, b) => m[b] - m[a])[0]; return k ? CAT[catIdx[k]][0] : '-'; })(),
+          ...(() => { const lastS = d.sedekah.slice().sort((a, b) => (b.date + b.updated_at).localeCompare(a.date + a.updated_at))[0]; return { sedRepeatOn: !!lastS, sedRepeatText: lastS ? 'Ulangi ' + (lastS.amount >= 1000000 ? (lastS.amount / 1000000).toLocaleString('id-ID') + 'jt' : Math.round(lastS.amount / 1000) + 'rb') + ' · ' + CAT[catIdx[lastS.category]][0] : '', sedRepeat: () => { if (!lastS) return; vib(10); set({ bumpKey: !s.bumpKey, sedDay: todayD }); this.addSedekah(lastS.amount, catIdx[lastS.category]); toast('Tercatat ' + rp(lastS.amount)); } }; })(),
           sedCats: CAT.slice(0, 4).map((c, i) => ({ label: c[0], icon: c[1], ic: c[2], bd: i === s.sedCat ? c[2] : '#EEF0EC', bg: i === s.sedCat ? c[3] : '#FFFFFF', pick: () => { vib(4); set({ sedCat: i }); } })),
           sedAmtText: rp(s.sedAmt), sedAmtCls: s.bumpKey ? 'tA' : 'tB', sedCatName: CAT[s.sedCat][0],
           sedMinus: () => set({ sedAmt: Math.max(5000, s.sedAmt - 5000), bumpKey: !s.bumpKey }), sedPlus: () => set({ sedAmt: s.sedAmt + 5000, bumpKey: !s.bumpKey }),
           sedPresets: presets.map((n) => ({ label: n / 1000 + 'rb', bd: n === s.sedAmt ? '#2F6F5A' : '#E2E5E0', bg: n === s.sedAmt ? '#E6EDE8' : '#FFFFFF', fg: n === s.sedAmt ? '#2F6F5A' : '#3B4640', pick: () => set({ sedAmt: n, bumpKey: !s.bumpKey }) })),
           sedSave: () => { vib(10); set({ bumpKey: !s.bumpKey, sedDay: todayD }); this.addSedekah(s.sedAmt, s.sedCat); toast('Tercatat ' + rp(s.sedAmt)); },
-          logRows: logs.map((l) => { const c = CAT[l.cat]; return { what: l.what, when: whenL(l.date), amt: mask(rp(l.amt)), icon: c[1], ic: c[2], bg: c[3] }; }),
+          logRows: logs.filter((l) => (s.seg === 2 ? l.t === 'kurban' : l.t === 'sedekah')).map((l) => { const c = CAT[l.cat]; return { what: l.what, when: whenL(l.date), amt: mask(rp(l.amt)), icon: c[1], ic: c[2], bg: c[3] }; }),
+          logEmpty: !logs.some((l) => (s.seg === 2 ? l.t === 'kurban' : l.t === 'sedekah')), logEmptyText: s.seg === 2 ? 'Belum ada setoran. Mulai dari yang kecil, insya Allah.' : 'Belum ada catatan sedekah bulan ini.',
           logs: logs }; })(),
       // ---- profile
       ...(() => {
