@@ -19,6 +19,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.0",
+    "@capgo/capacitor-social-login": "^9.0.3",
     "@supabase/supabase-js": "^2.120.1",
     "adhan": "^4.4.6",
     "dexie": "^4.4.7",
