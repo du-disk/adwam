@@ -54,9 +54,51 @@ interface ApiEdition {
   ayahs: ApiAyah[]
 }
 
-export async function fetchSurah(n: number): Promise<SurahText> {
+// Preview builds (VITE_PREVIEW_QURAN=1) carry a few sample surahs, because the preview
+// sandbox cannot reach the Quran servers. Normal builds have no such file.
+type PreviewSurah = { ayahs: Ayah[]; kem: string[]; tafsir: string[] }
+const PREVIEW_FILES = import.meta.glob('../content/previewQuran.json', { import: 'default' })
+let previewData: Promise<Record<string, PreviewSurah> | null> | null = null
+function previewSurah(n: number): Promise<PreviewSurah | null> {
+  const f = import.meta.env.VITE_PREVIEW_QURAN ? Object.values(PREVIEW_FILES)[0] : undefined
+  if (!f) return Promise.resolve(null)
+  previewData ||= (f() as Promise<Record<string, PreviewSurah>>).catch(() => null)
+  return previewData.then((d) => d?.[String(n)] ?? null)
+}
+function previewNames(): Promise<string[] | null> {
+  return previewSurah(0).then(() => (previewData ? previewData.then((d) => (d as unknown as { names?: string[] })?.names ?? null) : null))
+}
+
+const MEM = new Map<number, SurahText>()
+const INFLIGHT = new Map<number, Promise<SurahText>>()
+
+/** A surah already in memory, so a screen can show it without waiting a frame. */
+export function peekSurah(n: number): SurahText | undefined {
+  return MEM.get(n)
+}
+
+/** Surah numbers saved on this device (readable offline). */
+export async function savedSurahs(): Promise<number[]> {
+  return (await db.surahs.toCollection().primaryKeys()) as number[]
+}
+
+/** Load a surah: memory, then IndexedDB, then network. Parallel calls share one request. */
+export function fetchSurah(n: number): Promise<SurahText> {
+  const m = MEM.get(n)
+  if (m) return Promise.resolve(m)
+  let p = INFLIGHT.get(n)
+  if (!p) {
+    p = loadSurah(n).then((s) => { MEM.set(n, s); return s }).finally(() => INFLIGHT.delete(n))
+    INFLIGHT.set(n, p)
+  }
+  return p
+}
+
+async function loadSurah(n: number): Promise<SurahText> {
   const cached = await db.surahs.get(n)
   if (cached) return cached
+  const pv = await previewSurah(n)
+  if (pv) { const sp = { number: n, ayahs: pv.ayahs }; await db.surahs.put(sp); return sp }
   const res = await fetch(`${API}/surah/${n}/editions/quran-uthmani,quran-tajweed,id.indonesian,en.transliteration`)
   if (!res.ok) throw new Error(`Gagal memuat surat (${res.status})`)
   const json = (await res.json()) as { data: ApiEdition[] }
@@ -122,6 +164,8 @@ export function juzOf(global: number) {
 export async function fetchSurahNames(): Promise<string[]> {
   const cached = await getMeta<string[] | null>('surah-names', null)
   if (cached?.length === 114) return cached
+  const pn = await previewNames()
+  if (pn?.length === 114) return pn
   const res = await fetch(`${API}/surah`)
   if (!res.ok) throw new Error('names ' + res.status)
   const json = (await res.json()) as { data: { number: number; name: string }[] }
@@ -141,24 +185,89 @@ const TAFSIR_URLS = [
 ]
 export const TAFSIR_SOURCE = 'Tafsir Kemenag RI'
 
-export async function fetchTafsir(n: number): Promise<string[]> {
-  const key = 'tafsir-kemenag:' + n
-  const cached = await getMeta<string[] | null>(key, null)
-  if (cached?.length) return cached
+type KemenagJson = Record<string, { text?: Record<string, string>; tafsir?: { id?: { kemenag?: { text?: Record<string, string> } } } }>
+
+async function fetchKemenagJson(n: number): Promise<KemenagJson> {
   let lastErr: unknown = null
   for (const url of TAFSIR_URLS) {
     try {
       const res = await fetch(url(n))
-      if (!res.ok) throw new Error('tafsir ' + res.status)
-      const json = (await res.json()) as Record<string, { tafsir?: { id?: { kemenag?: { text?: Record<string, string> } } } }>
-      const text = json[String(n)]?.tafsir?.id?.kemenag?.text ?? {}
-      const list = Array.from({ length: SURAH[n - 1][2] }, (_, i) => (text[String(i + 1)] ?? '').trim())
-      if (!list.some(Boolean)) throw new Error('tafsir empty')
-      await setMeta(key, list)
-      return list
+      if (!res.ok) throw new Error('kemenag ' + res.status)
+      return (await res.json()) as KemenagJson
     } catch (e) {
       lastErr = e
     }
   }
   throw lastErr
+}
+
+function listOf(n: number, rec: Record<string, string> | undefined): string[] {
+  return Array.from({ length: SURAH[n - 1][2] }, (_, i) => (rec?.[String(i + 1)] ?? '').trim())
+}
+
+/** Cache both the Kemenag Arabic text and the tafsir from one download. */
+async function loadKemenag(n: number): Promise<{ text: string[]; tafsir: string[] }> {
+  const pv = await previewSurah(n)
+  if (pv) return { text: pv.kem, tafsir: pv.tafsir }
+  const json = await fetchKemenagJson(n)
+  const s = json[String(n)]
+  const text = listOf(n, s?.text), tafsir = listOf(n, s?.tafsir?.id?.kemenag?.text)
+  if (text.some(Boolean)) await setMeta('teks-kemenag:' + n, text)
+  if (tafsir.some(Boolean)) await setMeta('tafsir-kemenag:' + n, tafsir)
+  return { text, tafsir }
+}
+
+export async function fetchTafsir(n: number): Promise<string[]> {
+  const cached = await getMeta<string[] | null>('tafsir-kemenag:' + n, null)
+  if (cached?.length) return cached
+  const { tafsir } = await loadKemenag(n)
+  if (!tafsir.some(Boolean)) throw new Error('tafsir empty')
+  return tafsir
+}
+
+/**
+ * Arabic text in the Indonesian standard mushaf style (Mushaf Standar Indonesia, Kemenag RI),
+ * from the same open data set. Used when the user picks "Indonesia (Kemenag)".
+ */
+export async function fetchKemenagText(n: number): Promise<string[]> {
+  const cached = await getMeta<string[] | null>('teks-kemenag:' + n, null)
+  if (cached?.length) return cached
+  const { text } = await loadKemenag(n)
+  if (!text.some(Boolean)) throw new Error('teks kosong')
+  return text
+}
+
+/** Surahs whose Kemenag text (and tafsir) is saved on this device. */
+export async function savedKemenag(): Promise<number[]> {
+  const out: number[] = []
+  for (let n = 1; n <= 114; n++) if ((await getMeta<string[] | null>('teks-kemenag:' + n, null))?.length) out.push(n)
+  return out
+}
+
+/**
+ * Save the whole Quran text for offline use: Madinah text, tajweed, translation and latin
+ * (alquran.cloud), plus the Kemenag text and tafsir. Skips what is already saved, runs a few
+ * requests at a time, and stops early when `ctl.stop` becomes true.
+ */
+export async function downloadQuran(ctl: { stop: boolean }, onProgress: (done: number, total: number) => void): Promise<{ done: number; failed: number }> {
+  const haveA = new Set(await savedSurahs()), haveK = new Set(await savedKemenag())
+  const isDone = (n: number) => haveA.has(n) && haveK.has(n)
+  const todo = Array.from({ length: 114 }, (_, i) => i + 1).filter((n) => !isDone(n))
+  let done = 114 - todo.length, failed = 0, next = 0
+  onProgress(done, 114)
+  const worker = async () => {
+    while (!ctl.stop && next < todo.length) {
+      const n = todo[next++]
+      try {
+        if (!haveA.has(n)) await loadSurah(n)
+        if (!haveK.has(n)) await fetchKemenagText(n)
+        done++
+      } catch {
+        failed++
+      }
+      if (!ctl.stop) onProgress(done, 114)
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
+  return { done, failed }
 }

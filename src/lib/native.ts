@@ -8,6 +8,8 @@ import { PRAYER_LABEL, WAJIB, prayerTimes } from './prayer'
 import { supabase } from './supabase'
 import { sha256Hex } from './googleWeb'
 import { soundById, type NotifSound } from '../content/sounds'
+import { dayInfo, mainKind, FAST_LABEL, type FastKind } from './puasa'
+import { applyWidgetActions, openRoute, parseOpenUrl } from './widget'
 
 /** True inside the Android / iOS app (Capacitor), false on the web. */
 export const isNative = Capacitor.isNativePlatform()
@@ -79,6 +81,19 @@ export function buildSchedule(now = new Date(), days = DAYS, exact = true): Loca
         interruptionLevel: 'timeSensitive',
       })
     })
+    // fasting: sahur 45 minutes before Subuh, and berbuka at Maghrib, on planned days and in Ramadhan
+    const P = s.puasa
+    if (P && P.remind) {
+      const inf = dayInfo(day, P.hijriOffset || 0), fast = !inf.forbid && (!!P.plan[inf.key] || inf.kinds.includes('ramadhan')) && !P.done[inf.key]
+      if (fast) {
+        const k = (P.plan[inf.key] && P.plan[inf.key] !== 'lain' ? P.plan[inf.key] : mainKind(inf.kinds)) as FastKind | null
+        const name = k ? FAST_LABEL[k] : 'Puasa', sahur = new Date(t.subuh.getTime() - 45 * 60000)
+        if (sahur > now)
+          out.push({ id: 100000 + d * 10 + 8, title: 'Waktunya sahur', body: name + ' · sahur sampai adzan Subuh ' + hhmm(t.subuh), channelId: NGAJI_CHANNEL, schedule: { at: sahur, allowWhileIdle: true }, isExactNotification: exact })
+        if (t.maghrib > now)
+          out.push({ id: 100000 + d * 10 + 9, title: 'Waktunya berbuka', body: 'Segerakan berbuka. Dzahabazh zhoma\'u wabtallatil \'uruuqu wa tsabatal ajru in syaa Allah.', channelId: NGAJI_CHANNEL, schedule: { at: t.maghrib, allowWhileIdle: true }, isExactNotification: exact })
+      }
+    }
     if (s.notify.ngaji) {
       const [h, m] = s.ngajiTime.split(':').map(Number)
       const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m)
@@ -186,17 +201,27 @@ export function startNative() {
   started = true
   document.documentElement.classList.add('native', 'native-' + platform)
 
-  App.addListener('appUrlOpen', ({ url }) => void handleAuthUrl(url))
+  const onUrl = (url: string) => {
+    const r = parseOpenUrl(url)
+    if (r) openRoute(r)
+    else void handleAuthUrl(url)
+  }
+  App.addListener('appUrlOpen', ({ url }) => onUrl(url))
+  App.getLaunchUrl().then((l) => { if (l?.url) onUrl(l.url) }).catch(() => {})
   App.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack) window.history.back()
     else App.minimizeApp()
   })
   // Prayer times shift daily: top the schedule up whenever the app comes back.
-  App.addListener('resume', () => void scheduleReminders())
+  App.addListener('resume', () => {
+    void scheduleReminders()
+    if (platform === 'android') void applyWidgetActions()
+  })
+  if (platform === 'android') void applyWidgetActions()
   let last = ''
   const key = () => {
     const s = useSettings.getState()
-    return JSON.stringify([s.notify, s.place, s.ngajiTime, s.notifSound])
+    return JSON.stringify([s.notify, s.place, s.ngajiTime, s.notifSound, s.puasa])
   }
   last = key()
   useSettings.subscribe(() => {

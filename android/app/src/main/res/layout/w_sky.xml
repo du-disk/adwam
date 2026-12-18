@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg_sky" android:clipToOutline="true">
+  <ImageView android:id="@+id/art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingTop="14dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="10dp">
+    <TextView android:id="@+id/sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#D9FFFFFF" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:text="Menuju adzan Isya · Jakarta"/>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="true">
+      <TextView android:id="@+id/big" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="36sp" android:textStyle="bold" android:textColor="#FFFFFF" android:letterSpacing="-0.03" android:includeFontPadding="false" android:fontFeatureSettings="tnum" android:text="58"/>
+      <TextView android:id="@+id/unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="15sp" android:textStyle="bold" android:textColor="#E6FFFFFF" android:text="menit"/>
+    </LinearLayout>
+    <TextView android:id="@+id/extra" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="#E3CD9A" android:visibility="gone" android:text="12 hari beruntun"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+    <LinearLayout android:id="@+id/barBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="8dp">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/winLabel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:text="Waktu Maghrib"/>
+        <TextView android:id="@+id/winRange" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="#D9FFFFFF" android:maxLines="1" android:text="sampai 19:22"/>
+      </LinearLayout>
+      <ProgressBar android:id="@+id/winBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="1000" android:progress="240" android:progressDrawable="@drawable/w_prog_white"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/pills" android:layout_width="match_parent" android:layout_height="52dp" android:orientation="horizontal" android:layout_marginStart="-6dp" android:layout_marginEnd="-6dp">
+      <LinearLayout android:id="@+id/pill0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="0dp" android:layout_marginEnd="3dp" android:background="@drawable/w_pill_off" android:orientation="vertical" android:gravity="center">
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:id="@+id/pchk0" android:layout_width="11dp" android:layout_height="11dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_w_check" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/pname0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:text="Subuh"/>
+  </LinearLayout>
+  <TextView android:id="@+id/ptime0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textColor="#CCFFFFFF" android:fontFeatureSettings="tnum" android:text="04:12"/>
+</LinearLayout><LinearLayout android:id="@+id/pill1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/w_pill_off" android:orientation="vertical" android:gravity="center">
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:id="@+id/pchk1" android:layout_width="11dp" android:layout_height="11dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_w_check" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/pname1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:text="Dzuhur"/>
+  </LinearLayout>
+  <TextView android:id="@+id/ptime1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textColor="#CCFFFFFF" android:fontFeatureSettings="tnum" android:text="11:50"/>
+</LinearLayout><LinearLayout android:id="@+id/pill2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/w_pill_off" android:orientation="vertical" android:gravity="center">
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:id="@+id/pchk2" android:layout_width="11dp" android:layout_height="11dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_w_check" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/pname2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:text="Ashar"/>
+  </LinearLayout>
+  <TextView android:id="@+id/ptime2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textColor="#CCFFFFFF" android:fontFeatureSettings="tnum" android:text="15:12"/>
+</LinearLayout><LinearLayout android:id="@+id/pill3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/w_pill_off" android:orientation="vertical" android:gravity="center">
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:id="@+id/pchk3" android:layout_width="11dp" android:layout_height="11dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_w_check" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/pname3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:text="Maghrib"/>
+  </LinearLayout>
+  <TextView android:id="@+id/ptime3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textColor="#CCFFFFFF" android:fontFeatureSettings="tnum" android:text="18:06"/>
+</LinearLayout><LinearLayout android:id="@+id/pill4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="0dp" android:background="@drawable/w_pill_off" android:orientation="vertical" android:gravity="center">
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:id="@+id/pchk4" android:layout_width="11dp" android:layout_height="11dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_w_check" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/pname4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:text="Isya"/>
+  </LinearLayout>
+  <TextView android:id="@+id/ptime4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textColor="#CCFFFFFF" android:fontFeatureSettings="tnum" android:text="19:22"/>
+</LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

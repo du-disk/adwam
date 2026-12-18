@@ -53,9 +53,10 @@ jobs:
 
       - name: Build APK
         env:
-          ADWAM_VERSION_CODE: ${{ github.run_number }}
+          RUN: ${{ github.run_number }}
           ADWAM_VERSION_NAME: 0.1.${{ github.run_number }}
-        run: cd android && ./gradlew --no-daemon assembleRelease
+        # +1000 so CI builds always install over the hand-built 0.2.0 (version code 1000)
+        run: cd android && ADWAM_VERSION_CODE=$((1000 + RUN)) ./gradlew --no-daemon assembleRelease
 
       - name: Name the APK
         run: cp android/app/build/outputs/apk/release/app-release.apk "adwam-0.1.${{ github.run_number }}.apk"
