@@ -204,38 +204,12 @@
 <button onClick="{{openLesson}}" style="height: 52px; border-radius: 16px; border: 0; background: #E3CD9A; color: #1E2A26; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg>Mulai pelajaran</button>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-<div class="card" style="border-radius: 18px; padding: 10px 12px"><div style="font-size: 18px; font-weight: 800">{{streak}}</div><div style="font-size: 11px; color: #5B6660">hari beruntun</div></div>
-<div class="card" style="border-radius: 18px; padding: 10px 12px"><div style="font-size: 18px; font-weight: 800">{{lessonsDone}}</div><div style="font-size: 11px; color: #5B6660">pelajaran selesai</div></div>
-<div class="card" style="border-radius: 18px; padding: 10px 12px"><div style="font-size: 18px; font-weight: 800">{{minutes}}</div><div style="font-size: 11px; color: #5B6660">menit belajar</div></div>
+<div class="card" style="border-radius: 18px; padding: 10px 10px 10px 10px; display: flex; align-items: center; gap: 8px; min-width: 0"><span style="width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; background: #FBF3E0; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3v4" stroke="#B8975A" stroke-width="2" stroke-linecap="round"></path><path d="M14 10h12l-2-3h-8z" fill="#B8975A"></path><path d="M13 10h14l2 6v12l-3 5H14l-3-5V16z" fill="#F6E7C3" stroke="#B8975A" stroke-width="1.6" stroke-linejoin="round"></path><path d="M20 17c2.6 2.8 3 5 3 6.5a3 3 0 0 1-6 0c0-1.5.4-3.7 3-6.5z" fill="#E0A93B"></path><path d="M15 33h10l-1 3h-8z" fill="#B8975A"></path></svg></span><div style="min-width: 0"><div style="font-size: 18px; font-weight: 800; line-height: 1.1">{{streak}}</div><div style="font-size: 10.5px; color: #5B6660; line-height: 1.25">hari<br>beruntun</div></div></div>
+<div class="card" style="border-radius: 18px; padding: 10px 10px 10px 10px; display: flex; align-items: center; gap: 8px; min-width: 0"><span style="width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; background: #ECF3EF; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30l14 6 14-6" fill="none" stroke="#5E8C78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 13c-4-3-9-3.5-13-2v16c4-1.5 9-1 13 2z" fill="#E6EDE8" stroke="#5E8C78" stroke-width="1.6" stroke-linejoin="round"></path><path d="M20 13c4-3 9-3.5 13-2v16c-4-1.5-9-1-13 2z" fill="#E6EDE8" stroke="#5E8C78" stroke-width="1.6" stroke-linejoin="round"></path><path d="M24 19l2.5 2.5L31 16" fill="none" stroke="#2F6F5A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M11 17h5M11 21h5" stroke="#AEC4B8" stroke-width="1.4" stroke-linecap="round"></path></svg></span><div style="min-width: 0"><div style="font-size: 18px; font-weight: 800; line-height: 1.1">{{lessonsDone}}</div><div style="font-size: 10.5px; color: #5B6660; line-height: 1.25">pelajaran<br>selesai</div></div></div>
+<div class="card" style="border-radius: 18px; padding: 10px 10px 10px 10px; display: flex; align-items: center; gap: 8px; min-width: 0"><span style="width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; background: #F1F0F6; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 5h18M11 35h18" stroke="#6B6890" stroke-width="2.2" stroke-linecap="round"></path><path d="M13 5c0 8 7 9 7 15s-7 7-7 15h14c0-8-7-9-7-15s7-7 7-15z" fill="#ECEAF3" stroke="#6B6890" stroke-width="1.6" stroke-linejoin="round"></path><path d="M15.5 31c1.5-3 4.5-4 4.5-6 0 2 3 3 4.5 6z" fill="#B8975A"></path><path d="M30 9.5a3.5 3.5 0 1 1-3.4-3.5 2.6 2.6 0 0 0 3.4 3.5z" fill="#B8975A"></path></svg></span><div style="min-width: 0"><div style="font-size: 18px; font-weight: 800; line-height: 1.1">{{minutes}}</div><div style="font-size: 10.5px; color: #5B6660; line-height: 1.25">menit<br>belajar</div></div></div>
 </div>
 <div class="card" style="border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; align-items: center; gap: 12px"><span style="width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; background: #E6EDE8; color: #2F6F5A; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M9 2h6"></path></svg></span><div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Target {{tMin}} menit · {{tDaysN}} hari/pekan</div><div style="font-size: 12px; color: #5B6660">Selesai 6 tahap ± {{tbDate}}</div></div><button onClick="{{tEditT}}" style="flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 99px; border: 0; background: #F1F4F2; color: #2F6F5A; font-size: 12px; font-weight: 800">{{tEditLabel}}</button></div>
-<sc-if value="{{tEditOn}}" hint-placeholder-val="{{ false }}">
-<div>
-<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600; color: #5B6660">Per hari</span><span style="font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums">{{tMin}} <span style="font-size: 13px; font-weight: 600; color: #5B6660">menit</span></span></div>
-<input type="range" min="5" max="30" step="5" value="{{tMin}}" onInput="{{onTMin}}" aria-label="Menit belajar per hari" style="width: 100%; accent-color: #2F6F5A; margin-top: 6px">
-<div style="display: flex; justify-content: space-between; font-size: 11px; color: #8E9590"><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
-</div>
-<div>
-<div style="font-size: 13px; font-weight: 600; color: #5B6660; margin-bottom: 8px">Hari belajar · {{tDaysN}} hari/pekan</div>
-<div style="display: flex; gap: 6px">
-<sc-for list="{{tDayList}}" as="td" hint-placeholder-count="7">
-<button onClick="{{td.toggle}}" aria-label="{{td.aria}}" style="flex: 1; height: 40px; border-radius: 12px; border: 1.5px solid {{td.bd}}; background: {{td.bg}}; color: {{td.fg}}; font-size: 13px; font-weight: 800; transition: background .25s, color .25s">{{td.d}}</button>
-</sc-for>
-</div>
-</div>
-<div style="border-radius: 18px; background: #F4F6F3; padding: 14px">
-<div style="font-size: 13px; color: #5B6660">Perkiraan selesai 6 tahap</div>
-<div style="font-size: 20px; font-weight: 800; margin-top: 2px">Insya Allah {{tbDate}}</div>
-<div style="position: relative; height: 8px; border-radius: 9px; background: #E3E8E4; margin: 14px 0 6px">
-<div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{tbFill}}; border-radius: 9px; background: #2F6F5A; transition: width .6s cubic-bezier(.3,1.2,.4,1)"></div>
-<div style="position: absolute; left: {{tbRam}}; top: -5px; width: 2px; height: 18px; background: #B8975A"></div>
-</div>
-<div style="display: flex; justify-content: space-between; font-size: 11px; color: #5B6660"><span>Hari ini</span><span style="color: #8A6A2E; font-weight: 700">{{ramLabel}}</span><span>{{endLabel}}</span></div>
-<div style="font-size: 12px; color: #5B6660; margin-top: 8px">{{tbNote}}</div>
-</div>
-<button onClick="{{tbSave}}" style="height: 48px; border-radius: 16px; border: 0; background: #2F6F5A; color: #FFFFFF; font-size: 15px; font-weight: 700">Simpan target &amp; pengingat</button>
-</sc-if>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; background: #E6EDE8; color: #2F6F5A; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M9 2h6"></path></svg></span><div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Target {{tMin}} menit/hari</div><div style="font-size: 12px; color: #5B6660">{{tDaysN}} hari/pekan · selesai ± {{tbDate}}</div></div><button onClick="{{tEditT}}" style="flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 99px; border: 0; background: #F1F4F2; color: #2F6F5A; font-size: 12px; font-weight: 800">{{tEditLabel}}</button></div>
 </div>
 <div style="font-size: 18px; font-weight: 800; letter-spacing: -.02em; padding: 8px 4px 0">Perjalanan belajar</div>
 <sc-for list="{{tahapList}}" as="t" hint-placeholder-count="6">
@@ -1123,6 +1097,37 @@
 </div>
 <div style="font-size: 13px; color: #5B6660">Pembayaran lewat halaman dukungan pihak luar. Bukan sedekah, bukan zakat.</div>
 <button onClick="{{coffeeGo}}" style="height: 52px; border-radius: 16px; border: 0; background: #2F6F5A; color: #FFFFFF; font-size: 15px; font-weight: 800">Lanjut traktir {{coffeePrice}}</button>
+</div>
+</sc-if>
+<sc-if value="{{sheetTarget}}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 12px; font-weight: 700; color: #2F6F5A; letter-spacing: .06em; text-align: center">TARGET BELAJAR</div>
+<div style="font-size: 22px; font-weight: 800; letter-spacing: -.02em; text-align: center; margin-top: -6px">Atur sesuai kemampuan</div>
+<div style="font-size: 13px; color: #5B6660; text-align: center; margin-top: -8px">Sedikit tapi rutin lebih dicintai Allah.</div>
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600; color: #5B6660">Per hari</span><span style="font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums">{{tMin}} <span style="font-size: 13px; font-weight: 600; color: #5B6660">menit</span></span></div>
+<input type="range" min="5" max="30" step="5" value="{{tMin}}" onInput="{{onTMin}}" aria-label="Menit belajar per hari" style="width: 100%; accent-color: #2F6F5A; margin-top: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; color: #8E9590"><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
+</div>
+<div>
+<div style="font-size: 13px; font-weight: 600; color: #5B6660; margin-bottom: 8px">Hari belajar · {{tDaysN}} hari/pekan</div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{tDayList}}" as="td" hint-placeholder-count="7">
+<button onClick="{{td.toggle}}" aria-label="{{td.aria}}" style="flex: 1; height: 40px; border-radius: 12px; border: 1.5px solid {{td.bd}}; background: {{td.bg}}; color: {{td.fg}}; font-size: 13px; font-weight: 800; transition: background .25s, color .25s">{{td.d}}</button>
+</sc-for>
+</div>
+</div>
+<div style="border-radius: 18px; background: #F4F6F3; padding: 14px">
+<div style="font-size: 13px; color: #5B6660">Perkiraan selesai 6 tahap</div>
+<div style="font-size: 20px; font-weight: 800; margin-top: 2px">Insya Allah {{tbDate}}</div>
+<div style="position: relative; height: 8px; border-radius: 9px; background: #E3E8E4; margin: 14px 0 6px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{tbFill}}; border-radius: 9px; background: #2F6F5A; transition: width .6s cubic-bezier(.3,1.2,.4,1)"></div>
+<div style="position: absolute; left: {{tbRam}}; top: -5px; width: 2px; height: 18px; background: #B8975A"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 11px; color: #5B6660"><span>Hari ini</span><span style="color: #8A6A2E; font-weight: 700">{{ramLabel}}</span><span>{{endLabel}}</span></div>
+<div style="font-size: 12px; color: #5B6660; margin-top: 8px">{{tbNote}}</div>
+</div>
+<button onClick="{{tbSave}}" style="height: 48px; border-radius: 16px; border: 0; background: #2F6F5A; color: #FFFFFF; font-size: 15px; font-weight: 700">Simpan target &amp; pengingat</button>
 </div>
 </sc-if>
 <sc-if value="{{sheetQari}}">
