@@ -4,6 +4,7 @@
 import { TAHAP } from '../content/seed/curriculum'
 import { DEMO } from '../lib/supabase'
 import { fetchWeather, wxKind, wxLabel } from '../lib/weather'
+import { DOA_HUJAN } from '../content/hujan'
 import { db, save, softDelete, uid, today } from '../lib/db'
 import { bumpActivity } from '../lib/hooks'
 import { completeLesson, nextLesson, tahapUnlocked } from '../lib/learn'
@@ -87,7 +88,7 @@ export default class Adwam extends DCLogic {
     const d = p.d, now = d.now, nextIdx = Math.max(0, WAJIB.indexOf(d.next.key)), mondayIdx = (now.getDay() + 6) % 7;
     this.state = { tab: 'home', bView: 'map', qView: 'list', stage: 'learn', step: 0, qIdx: 0, firstTry: true, score: 0, recCount: 0, playing: false, recording: false, recorded: false, pick: null,
       y: 0, sheet: null, rule: null, word: '', tafsir: {}, seen: {}, playAyat: null,
-      navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, wx: null, wxDemo: -1, wxFail: false, flipped: false,
+      navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, rainMore: false, wx: null, wxDemo: -1, wxFail: false, flipped: false,
       sunTab: 0, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
       sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, kGot: false, kAsk: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
       seg: 1, toast: '', toastOn: false, coinKey: false, cofIdx: 1,
@@ -709,6 +710,15 @@ export default class Adwam extends DCLogic {
           wxOn: !!w || DEMO, wxRain: n > 0, wxDrops: drops, wxStorm: kind === 'storm' && !this.reduce, wxCloud: kind !== 'clear', wxDim: wet ? (kind === 'storm' ? .42 : .28) : kind === 'cloud' || kind === 'fog' ? .14 : 0,
           wxIcon: icon, wxText: w ? w.temp + '° · ' + wxLabel(w.code) : s.wxFail ? 'Coba cuaca' : 'Memuat cuaca…',
           wxTap: () => { if (!DEMO) return; vib(4); set({ wxDemo: (s.wxDemo + 1) % DEMO_WX.length }); },
+          ...(() => {
+            const heavy = w && [55, 65, 67, 82, 95, 96, 99].includes(w.code);
+            const order = kind === 'storm' ? ['petir', 'turun', 'lebat', 'reda'] : heavy ? ['turun', 'lebat', 'reda', 'petir'] : ['turun', 'reda', 'lebat', 'petir'];
+            const main = kind === 'storm' || heavy ? 2 : 1;
+            const mk = (k) => { const x = DOA_HUJAN[k]; return { title: x.title, ar: x.ar, lat: x.lat, id: x.id, src: x.sources.map((c) => ({ label: c.label, grade: c.grade || '', url: c.url || '', link: !!c.url, plain: !c.url })) }; };
+            const list = order.slice(0, s.rainMore ? 4 : main).map(mk);
+            return { rainOn: wet, rainTitle: kind === 'storm' ? 'Hujan petir' : heavy ? 'Hujan lebat' : kind === 'drizzle' ? 'Gerimis' : 'Sedang hujan', rainDoas: list,
+              rainMoreOn: !s.rainMore, rainMoreTxt: 'Lihat ' + (4 - main) + ' doa lainnya', rainMoreTap: () => { vib(4); set({ rainMore: true }); }, rainLessOn: !!s.rainMore, rainLessTap: () => set({ rainMore: false }) };
+          })(),
         };
       })(),
       greetTop: hourGreet + ' · ' + hj.day + ' ' + HIJRI_MONTHS[hj.month - 1], firstName, greetSize: greetSize("Assalamu'alaikum, " + firstName), initial: firstName.charAt(0).toUpperCase(),
@@ -749,16 +759,28 @@ export default class Adwam extends DCLogic {
           compassBtn: s.compass ? 'Matikan kompas' : 'Pakai kompas HP', kOpenLoc: () => set({ sheet: 'loc' }) };
       })(),
       ...(() => {
-        const dz = d.content.filter((c) => c.kind === 'dzikir' && c.group === 'bada-sholat').map((c) => ({ ar: c.arabic, lat: c.latin, mean: c.translation, target: c.data.count }));
-        if (!dz.length) dz.push({ ar: '', lat: '', mean: 'Dzikir sedang diperiksa ustadz.', target: 1 });
+        // The latest prayer whose time has come decides the Subuh/Maghrib-only item.
+        let lastI = -1; WAJIB.forEach((k, i) => { if (passed(i)) lastI = i; });
+        const lastKey = lastI < 0 ? 'isya' : WAJIB[lastI];
+        const dz = d.content.filter((c) => c.kind === 'dzikir' && c.group === 'bada-sholat' && (!c.data.after || c.data.after.includes(lastKey)))
+          .map((c) => ({ title: c.title, ar: c.arabic || '', lat: c.latin || '', mean: c.translation || '', target: c.data.count || 1, after: c.data.after, src: (c.sources || []).map((x) => ({ label: x.label, grade: x.grade || '', url: x.url || '', link: !!x.url, plain: !x.url })) }));
+        if (!dz.length) dz.push({ title: 'Dzikir', ar: '', lat: '', mean: 'Dzikir sedang diperiksa ustadz.', target: 1, src: [] });
         const total = dz.reduce((a, x) => a + x.target, 0), dzIdx = Math.min(s.dzIdx, dz.length - 1), curDz = dz[dzIdx];
         const before = dz.slice(0, dzIdx).reduce((a, x) => a + x.target, 0), dzTotal = s.dzDone ? total : before + s.dzCount;
-        return { dz: curDz, dzCount: s.dzCount, dzActive: !s.dzDone, dzDone: s.dzDone, dzArSize: curDz.ar.length > 40 ? '22px' : '46px',
+        const len = curDz.ar.length, multi = curDz.target > 1;
+        const goStep = (i) => { vib(6); set({ dzIdx: i, dzCount: 0, dzBump: !s.dzBump }); };
+        const next = () => { vibrate([14, 50, 14]); if (dzIdx < dz.length - 1) goStep(dzIdx + 1); else { set({ dzDone: true, dzCount: curDz.target }); bumpActivity((a) => ({ dzikir_bada: (a.dzikir_bada || 0) + 1 })); } };
+        const tap = () => { if (s.dzDone) return; const c = s.dzCount + 1; if (c >= curDz.target) next(); else { vib(8); set({ dzCount: c, dzBump: !s.dzBump }); } };
+        return { dz: curDz, dzCount: s.dzCount, dzActive: !s.dzDone, dzDone: s.dzDone,
+          dzArSize: len > 300 ? '21px' : len > 120 ? '23px' : len > 40 ? '27px' : '46px', dzArLh: len > 40 ? '2' : '1.6', dzLong: len > 300,
+          dzMulti: multi, dzSingle: !multi, dzRep: curDz.target + '×', dzStep: (dzIdx + 1) + ' dari ' + dz.length, dzLeft: multi ? (curDz.target - s.dzCount) + ' lagi' : '',
+          dzAfterNote: curDz.after ? 'Khusus setelah Subuh dan Maghrib' : '', dzAfterOn: !!curDz.after,
+          dzPrevOn: dzIdx > 0 && !s.dzDone, dzPrev: (e) => { if (e) e.stopPropagation(); goStep(dzIdx - 1); }, dzSkip: (e) => { if (e) e.stopPropagation(); next(); },
+          dzCardTap: () => { if (multi) tap(); },
           dzOffset: (188.5 * (1 - s.dzCount / curDz.target)).toFixed(1), dzMiniOffset: (125.7 * (1 - dzTotal / total)).toFixed(1),
-          dzSub: dzOk ? 'Selesai hari ini' : "Ba'da sholat · " + dzTotal + '/' + total, dzShort: dzOk ? 'Selesai' : dzTotal + '/' + total,
+          dzSub: dzOk ? 'Selesai hari ini' : "Ba'da sholat · " + Math.round(dzTotal / total * 100) + '%', dzShort: dzOk ? 'Selesai' : Math.round(dzTotal / total * 100) + '%',
           dzSteps: dz.map((x, i) => ({ bg: s.dzDone || i < dzIdx ? '#0E5E4A' : i === dzIdx ? '#7FC4A8' : '#DCDDD6' })),
-          tapClass: s.dzBump ? 'tA' : 'tB',
-          tap: () => { const c = s.dzCount + 1; vib(8); if (c >= curDz.target) { if (dzIdx < dz.length - 1) { set({ dzIdx: dzIdx + 1, dzCount: 0, dzBump: !s.dzBump }); toast('Lanjut: ' + dz[dzIdx + 1].lat.split(',')[0]); } else { set({ dzDone: true, dzCount: c }); bumpActivity((a) => ({ dzikir_bada: (a.dzikir_bada || 0) + 1 })); } } else set({ dzCount: c, dzBump: !s.dzBump }); },
+          tapClass: s.dzBump ? 'tA' : 'tB', tap: (e) => { if (e) e.stopPropagation(); tap(); },
           dzReset: () => set({ dzIdx: 0, dzCount: 0, dzDone: false }) };
       })(),
       mosqueY: (y * 0.15).toFixed(1),
@@ -818,7 +840,7 @@ export default class Adwam extends DCLogic {
       heroY: (y * 0.35).toFixed(1), heroScale: (1 + clamp(y / 400) * 0.12).toFixed(3), sunY: (y * 0.6).toFixed(1),
       hdrOpacity: isLesson ? 0 : clamp((y - (isSurah ? 140 : s.tab === 'home' ? 190 : 40)) / 70).toFixed(2), hdrY: isLesson ? -60 : (clamp((y - (isSurah ? 140 : s.tab === 'home' ? 190 : 40)) / 70) * 12 - 12).toFixed(1),
       hdrTitle: isSurah ? sInfo[0] + ' · ' + readCount + '/' + sInfo[2] + ' ayat' : s.tab === 'home' ? PRAYER_LABEL[d.next.key] + ' ' + hhmm(d.next.at) + ' · ' + dur(secs) + ' lagi' : titles[s.tab],
-      showNav: !isLesson && !(isSurah && (st.readMode || 'belajar') === 'mushaf'),
+      showNav: !isLesson && !(isSurah && (st.readMode || 'belajar') === 'mushaf') && !(s.tab === 'sholat' && s.sView === 'tasbih'),
       scrollPb: isSurah && (st.readMode || 'belajar') === 'mushaf' ? '20px' : '130px',
       bubbleLeft: 'calc(4px + ' + tabIdx + ' * (100% - 8px) / 4)',
       nav: tabs.map((t, ti) => ({ label: t[1], icon: icons[t[0]], go: (e) => { if (e && e.detail !== 0) return; navGo(ti); }, ...(() => { const on = s.scrubIdx !== null ? s.scrubIdx === ti : s.tab === t[0], mn = s.navMin; return { flex: on ? (mn ? '1' : '1.9') : '1', op: 1, bg: on ? 'rgba(14,94,74,.14)' : 'transparent', color: on ? '#0E5E4A' : '#4A5550', iconClass: on ? (s.navBump ? 'bA' : 'bB') : '', fill: on ? 'currentColor' : 'none', labelW: on && !mn ? '80px' : '0px', labelOp: on && !mn ? 1 : 0, dot: t[0] === 'belajar' && !on && !(d.act.lessons > 0) ? 1 : 0 }; })() })),

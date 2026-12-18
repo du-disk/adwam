@@ -45,6 +45,8 @@ export interface DzikirData {
   petang?: { title?: string; arabic?: string; latin?: string; translation?: string }
   /** whether the item belongs in pagi, petang or both */
   when: 'both' | 'pagi' | 'petang'
+  /** dzikir ba'da sholat: only after these prayers */
+  after?: ('subuh' | 'maghrib')[]
 }
 
 export interface LessonUnit {

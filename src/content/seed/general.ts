@@ -108,29 +108,57 @@ export const motivation: ContentItem[] = [
   },
 ]
 
-export const dzikirBadaSholat: ContentItem<DzikirData>[] = [
-  ['subhanallah', 'Tasbih', 'سُبْحَانَ ٱللَّهِ', 'Subhanallah', 'Maha Suci Allah', 33],
-  ['alhamdulillah', 'Tahmid', 'ٱلْحَمْدُ لِلَّهِ', 'Alhamdulillah', 'Segala puji bagi Allah', 33],
-  ['allahu-akbar', 'Takbir', 'ٱللَّهُ أَكْبَرُ', 'Allahu akbar', 'Allah Maha Besar', 33],
-  [
-    'tahlil',
-    'Penyempurna seratus',
-    'لَا إِلَٰهَ إِلَّا ٱللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ ٱلْمُلْكُ وَلَهُ ٱلْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',
-    "La ilaha illallahu wahdahu la syarika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli syai'in qadir",
-    'Tidak ada sesembahan yang berhak disembah selain Allah semata, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan pujian, dan Dia Maha Kuasa atas segala sesuatu.',
-    1,
-  ],
-].map(([slug, title, arabic, latin, translation, count], i) => ({
+/**
+ * Dzikir setelah sholat wajib, in the order commonly taught from the sahih narrations.
+ * Every item is a DRAFT until checked by the ustadz (hadith numbers, wording, grading).
+ */
+type BadaRow = [slug: string, title: string, arabic: string, latin: string, translation: string, count: number, sources: { label: string; grade?: string; url?: string }[], after?: ('subuh' | 'maghrib')[]]
+const M591 = { label: 'HR. Muslim no. 591', grade: 'Shahih', url: 'https://sunnah.com/muslim:591' }
+const M597 = { label: 'HR. Muslim no. 597', grade: 'Shahih', url: 'https://sunnah.com/muslim:597' }
+const TAHLIL = 'لَا إِلَٰهَ إِلَّا ٱللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ ٱلْمُلْكُ وَلَهُ ٱلْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ'
+const TAHLIL_L = "La ilaha illallahu wahdahu la syarika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli syai'in qadir"
+const TAHLIL_T = 'Tidak ada sesembahan yang berhak disembah selain Allah semata, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan pujian, dan Dia Maha Kuasa atas segala sesuatu.'
+const BADA: BadaRow[] = [
+  ['istighfar', 'Istighfar', 'أَسْتَغْفِرُ ٱللَّهَ', 'Astaghfirullah', 'Aku memohon ampun kepada Allah.', 3, [M591]],
+  ['antas-salam', 'Allahumma antas salam', 'ٱللَّهُمَّ أَنْتَ ٱلسَّلَامُ وَمِنْكَ ٱلسَّلَامُ، تَبَارَكْتَ يَا ذَا ٱلْجَلَالِ وَٱلْإِكْرَامِ',
+    "Allahumma antas-salam wa minkas-salam, tabarakta ya dzal-jalali wal-ikram",
+    'Ya Allah, Engkaulah As-Salam (Yang Maha Selamat) dan dari-Mu keselamatan. Maha Berkah Engkau, wahai Pemilik keagungan dan kemuliaan.', 1, [M591]],
+  ['la-mania', 'Tahlil dan la mani\'a', TAHLIL + '، ٱللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا ٱلْجَدِّ مِنْكَ ٱلْجَدُّ',
+    TAHLIL_L + ". Allahumma la mani'a lima a'thaita, wa la mu'thiya lima mana'ta, wa la yanfa'u dzal-jaddi minkal-jadd",
+    TAHLIL_T + ' Ya Allah, tidak ada yang dapat menghalangi apa yang Engkau beri, tidak ada yang dapat memberi apa yang Engkau halangi, dan tidak bermanfaat kekayaan orang yang kaya di hadapan-Mu.', 1,
+    [{ label: 'HR. Al-Bukhari no. 844', grade: 'Shahih', url: 'https://sunnah.com/bukhari:844' }, { label: 'HR. Muslim no. 593', grade: 'Shahih', url: 'https://sunnah.com/muslim:593' }]],
+  ['la-haula', 'Tahlil Ibnu Az-Zubair', TAHLIL + '، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِٱللَّهِ، لَا إِلَٰهَ إِلَّا ٱللَّهُ وَلَا نَعْبُدُ إِلَّا إِيَّاهُ، لَهُ ٱلنِّعْمَةُ وَلَهُ ٱلْفَضْلُ وَلَهُ ٱلثَّنَاءُ ٱلْحَسَنُ، لَا إِلَٰهَ إِلَّا ٱللَّهُ مُخْلِصِينَ لَهُ ٱلدِّينَ وَلَوْ كَرِهَ ٱلْكَافِرُونَ',
+    TAHLIL_L + ". La haula wa la quwwata illa billah. La ilaha illallahu wa la na'budu illa iyyah, lahun-ni'matu wa lahul-fadhlu wa lahuts-tsana'ul-hasan. La ilaha illallahu mukhlishina lahud-din wa lau karihal-kafirun",
+    TAHLIL_T + ' Tidak ada daya dan kekuatan kecuali dengan pertolongan Allah. Tidak ada sesembahan yang berhak disembah selain Allah, dan kami tidak beribadah kecuali kepada-Nya. Milik-Nya nikmat, karunia dan pujian yang baik. Tidak ada sesembahan yang berhak disembah selain Allah, dengan memurnikan agama untuk-Nya walaupun orang kafir tidak suka.', 1,
+    [{ label: 'HR. Muslim no. 594', grade: 'Shahih', url: 'https://sunnah.com/muslim:594' }]],
+  ['subhanallah', 'Tasbih', 'سُبْحَانَ ٱللَّهِ', 'Subhanallah', 'Maha Suci Allah', 33, [M597]],
+  ['alhamdulillah', 'Tahmid', 'ٱلْحَمْدُ لِلَّهِ', 'Alhamdulillah', 'Segala puji bagi Allah', 33, [M597]],
+  ['allahu-akbar', 'Takbir', 'ٱللَّهُ أَكْبَرُ', 'Allahu akbar', 'Allah Maha Besar', 33, [M597]],
+  ['tahlil', 'Penyempurna seratus', TAHLIL, TAHLIL_L, TAHLIL_T, 1, [M597]],
+  ['ayat-kursi', 'Ayat Kursi', 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ',
+    "Allahu la ilaha illa huwal-hayyul-qayyum. La ta'khudzuhu sinatuw wa la naum. Lahu ma fis-samawati wa ma fil-ardh. Man dzal-ladzi yasyfa'u 'indahu illa bi-idznih. Ya'lamu ma baina aidihim wa ma khalfahum, wa la yuhithuna bisyai'im min 'ilmihi illa bima sya'. Wasi'a kursiyyuhus-samawati wal-ardh, wa la ya'uduhu hifzhuhuma, wa huwal-'aliyyul-'azhim",
+    'Allah, tidak ada sesembahan yang berhak disembah selain Dia, Yang Maha Hidup lagi terus-menerus mengurus makhluk-Nya. (QS. Al-Baqarah: 255)', 1,
+    [{ label: "HR. An-Nasa'i, As-Sunan Al-Kubra 9848", grade: 'Shahih (Al-Albani)' }, { label: 'QS. Al-Baqarah 255', url: 'https://quran.com/2/255' }]],
+  ['muawwidzat', 'Al-Ikhlas, Al-Falaq, An-Nas', 'قُلْ هُوَ ٱللَّهُ أَحَدٌ ۝ ٱللَّهُ ٱلصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ ۞ قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ۞ قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ۝ مَلِكِ ٱلنَّاسِ ۝ إِلَٰهِ ٱلنَّاسِ ۝ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ۝ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ۝ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ',
+    "Qul huwallahu ahad... · Qul a'udzu birabbil-falaq... · Qul a'udzu birabbin-nas...",
+    'Nabi memerintahkan membaca al-mu\'awwidzat setiap selesai sholat. Dibaca masing-masing satu kali.', 1,
+    [{ label: 'HR. Abu Dawud no. 1523', grade: 'Shahih (Al-Albani)', url: 'https://sunnah.com/abudawud:1523' }]],
+  ['tahlil-10', 'Tahlil 10 kali', 'لَا إِلَٰهَ إِلَّا ٱللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ ٱلْمُلْكُ وَلَهُ ٱلْحَمْدُ، يُحْيِي وَيُمِيتُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',
+    "La ilaha illallahu wahdahu la syarika lah, lahul-mulku wa lahul-hamdu, yuhyi wa yumitu, wa huwa 'ala kulli syai'in qadir",
+    'Tidak ada sesembahan yang berhak disembah selain Allah semata, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan pujian. Dia yang menghidupkan dan mematikan, dan Dia Maha Kuasa atas segala sesuatu.', 10,
+    [{ label: 'HR. At-Tirmidzi no. 3474', grade: 'Hasan (Al-Albani)', url: 'https://sunnah.com/tirmidhi:3474' }], ['subuh', 'maghrib']],
+]
+export const dzikirBadaSholat: ContentItem<DzikirData>[] = BADA.map(([slug, title, arabic, latin, translation, count, sources, after], i) => ({
   id: `dzikir.bada.${slug}`,
   kind: 'dzikir' as const,
   group: 'bada-sholat',
   sort: i + 1,
-  title: title as string,
-  arabic: arabic as string,
-  latin: latin as string,
-  translation: translation as string,
-  data: { count: count as number, when: 'both' as const },
-  sources: [{ label: 'HR. Muslim no. 597', grade: 'Shahih', url: 'https://sunnah.com/muslim:597' }],
+  title,
+  arabic,
+  latin,
+  translation,
+  data: { count, when: 'both' as const, ...(after ? { after } : {}) },
+  sources,
   status: 'draft' as const,
 }))
 
