@@ -108,7 +108,7 @@ export default class Adwam extends DCLogic {
     stopAudio();
     if (this.hIdx > 0) history.back(); else fallback();
   }
-  componentWillUnmount() { cancelAnimationFrame(this.craf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); this.stopCompass(); stopAudio(); }
+  componentWillUnmount() { cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); this.stopCompass(); stopAudio(); }
   viewKey(s) { return { tab: s.tab, bView: s.bView, qView: s.qView, sView: s.sView, seg: s.seg, surahN: s.surahN }; }
   seGo(key, action, dstKey) {
     if (this.seBusy) return;
@@ -226,6 +226,7 @@ export default class Adwam extends DCLogic {
   // ---- page turning for the paged mushaf (RTL book: drag to the right turns to the next page).
   // While dragging, the page is moved directly on the DOM so it follows the finger without re-rendering.
   pgPaint(rot, anim, after) {
+    if (!this.reduce && this.curlBuild()) return this.curlPaint(rot, anim, after);
     const el = this.topPageEl, ts = this.topShadeEl, us = this.underShadeEl;
     const tr = anim ? 'transform .34s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .34s cubic-bezier(.22,.75,.25,1)' : 'none';
     const prog = Math.min(1, Math.abs(rot) / 180);
@@ -242,6 +243,86 @@ export default class Adwam extends DCLogic {
     clearTimeout(this.pgT);
     if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 350 : 0);
   }
+  // ---- paper curl: the turning page is cut into vertical strips chained from the spine (right)
+  // to the free edge (left). Each strip bends a little more than the one before, so the sheet
+  // curves like real paper while it turns, and every strip shows plain paper on its back.
+  curlBuild() {
+    const src = this.topPageEl;
+    if (!src || !src.parentElement) return false;
+    if (this.curl && this.curl.src === src && this.curl.box.isConnected) return true;
+    this.curlDrop();
+    const page = src.firstElementChild; if (!page) return false;
+    const Wd = src.offsetWidth, Hd = src.offsetHeight; if (!Wd || !Hd) return false;
+    const N = 14, w = Wd / N;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;z-index:2';
+    const strips = []; let parent = box;
+    for (let k = 0; k < N; k++) {
+      const st = document.createElement('div');
+      st.style.cssText = 'position:absolute;top:0;height:' + Hd + 'px;width:' + (w + 0.6) + 'px;left:' + (k === 0 ? Wd - w : -w) + 'px;transform-origin:right center;transform-style:preserve-3d;will-change:transform';
+      const front = document.createElement('div');
+      front.style.cssText = 'position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden';
+      const clone = page.cloneNode(true);
+      clone.style.width = Wd + 'px'; clone.style.right = 'auto'; clone.style.left = -(Wd - (k + 1) * w) + 'px';
+      clone.style.boxShadow = 'none';
+      const shade = document.createElement('div');
+      shade.style.cssText = 'position:absolute;inset:0';
+      front.append(clone, shade);
+      const back = document.createElement('div');
+      back.style.cssText = 'position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#F4EBD6';
+      const bshade = document.createElement('div');
+      bshade.style.cssText = 'position:absolute;inset:0';
+      back.append(bshade);
+      st.append(front, back);
+      parent.append(st); parent = st;
+      strips.push({ st, shade, bshade });
+    }
+    src.parentElement.append(box);
+    src.style.visibility = 'hidden';
+    this.curl = { src, box, strips, rot: null };
+    return true;
+  }
+  curlDrop() {
+    if (!this.curl) return;
+    cancelAnimationFrame(this.curlRaf);
+    this.curl.box.remove();
+    if (this.curl.src) this.curl.src.style.visibility = '';
+    this.curl = null;
+  }
+  curlSet(rot) {
+    const c = this.curl, N = c.strips.length;
+    // most bend half-way through the turn, none when the page lies flat
+    const bend = Math.sin(Math.min(180, Math.max(0, rot)) * Math.PI / 180) * 75;
+    let prev = 0, prevDark = null;
+    const dark = (a) => 1 - Math.abs(Math.cos(a * Math.PI / 180));
+    c.strips.forEach((sp, k) => {
+      const t = k / (N - 1), ang = Math.min(180, Math.max(0, rot + bend * (Math.pow(t, 1.7) - 0.35)));
+      sp.st.style.transform = 'rotateY(' + (ang - prev).toFixed(2) + 'deg)';
+      // light falls from the front: shade each strip with a gradient from its right edge to its left
+      // edge so the paper looks smoothly curved, not banded
+      const d0 = prevDark === null ? dark(ang) : prevDark, d1 = dark(ang);
+      sp.shade.style.background = 'linear-gradient(270deg, rgba(60,40,10,' + (d0 * 0.5).toFixed(3) + '), rgba(60,40,10,' + (d1 * 0.5).toFixed(3) + '))';
+      sp.bshade.style.background = 'linear-gradient(90deg, rgba(60,40,10,' + (d0 * 0.32).toFixed(3) + '), rgba(60,40,10,' + (d1 * 0.32).toFixed(3) + '))';
+      prev = ang; prevDark = d1;
+    });
+    const us = this.underShadeEl, prog = Math.min(1, Math.abs(rot) / 180);
+    if (us) { us.style.transition = 'none'; us.style.opacity = ((1 - prog) * 0.5).toFixed(3); }
+    c.rot = rot;
+  }
+  curlPaint(rot, anim, after) {
+    const c = this.curl;
+    cancelAnimationFrame(this.curlRaf); clearTimeout(this.pgT);
+    const done = () => { if (after) after(); };
+    if (!anim || c.rot === null) { this.curlSet(rot); if (!anim) { if (after) this.pgT = setTimeout(done, 0); return; } }
+    const from = c.rot, t0 = performance.now(), D = 340;
+    const ease = (x) => 1 - Math.pow(1 - x, 3);
+    const step = (now) => {
+      const x = Math.min(1, (now - t0) / D);
+      this.curlSet(from + (rot - from) * ease(x));
+      if (x < 1) this.curlRaf = requestAnimationFrame(step); else done();
+    };
+    this.curlRaf = requestAnimationFrame(step);
+  }
   pgNudge(px, anim) {
     const el = this.topPageEl; if (!el) return;
     el.style.transition = anim ? 'transform .35s cubic-bezier(.3,1.4,.5,1)' : 'none';
@@ -251,7 +332,7 @@ export default class Adwam extends DCLogic {
     const pg = this.state.pg || 0;
     this.pgPaint(dir > 0 ? (commit ? 180 : 0) : (commit ? 0 : 90), true, () => {
       this.pgBusy = false;
-      this.setState(commit ? { pg: pg + dir, pgDir: 0, mSel: null } : { pgDir: 0 });
+      this.setState(commit ? { pg: pg + dir, pgDir: 0, mSel: null } : { pgDir: 0 }, () => requestAnimationFrame(() => this.curlDrop()));
     });
   }
   turnPage(dir) {
