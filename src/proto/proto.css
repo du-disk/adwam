@@ -33,3 +33,9 @@ button:active{transform:scale(.95)}
 /* mushaf book: a long press or a swipe must turn the page, not start text selection or the copy menu (Android) */
 .noselect,.noselect *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
 @keyframes kRoute{to{stroke-dashoffset:-22}}.kRoute{animation:kRoute 1.2s linear infinite}
+.wxDrop{position:absolute;top:-40px;width:1.5px;border-radius:2px;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(220,230,245,.9));animation:wxFall .7s linear infinite}
+@keyframes wxFall{from{transform:translateY(0)}to{transform:translateY(440px)}}
+@keyframes wxFlash{0%,88%,100%{opacity:0}89%{opacity:.35}90%{opacity:.05}92%{opacity:.25}95%{opacity:0}}.wxFlash{animation:wxFlash 7s ease-out infinite}
+@keyframes wxDriftA{from{transform:translateX(-20px)}to{transform:translateX(60px)}}@keyframes wxDriftB{from{transform:translateX(30px)}to{transform:translateX(-50px)}}
+.wxCloudA{animation:wxDriftA 40s ease-in-out infinite alternate}.wxCloudB{animation:wxDriftB 52s ease-in-out infinite alternate}
+@media (prefers-reduced-motion: reduce){.wxDrop,.wxFlash,.wxCloudA,.wxCloudB{animation:none}.wxFlash{opacity:0}}

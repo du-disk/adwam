@@ -3,6 +3,7 @@
 // with its sample data replaced by the user's real data (props.d) and real actions.
 import { TAHAP } from '../content/seed/curriculum'
 import { DEMO } from '../lib/supabase'
+import { fetchWeather, wxKind, wxLabel } from '../lib/weather'
 import { db, save, softDelete, uid, today } from '../lib/db'
 import { bumpActivity } from '../lib/hooks'
 import { completeLesson, nextLesson, tahapUnlocked } from '../lib/learn'
@@ -86,7 +87,7 @@ export default class Adwam extends DCLogic {
     const d = p.d, now = d.now, nextIdx = Math.max(0, WAJIB.indexOf(d.next.key)), mondayIdx = (now.getDay() + 6) % 7;
     this.state = { tab: 'home', bView: 'map', qView: 'list', stage: 'learn', step: 0, qIdx: 0, firstTry: true, score: 0, recCount: 0, playing: false, recording: false, recorded: false, pick: null,
       y: 0, sheet: null, rule: null, word: '', tafsir: {}, seen: {}, playAyat: null,
-      navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, flipped: false,
+      navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, wx: null, wxDemo: -1, wxFail: false, flipped: false,
       sunTab: 0, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
       sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, kGot: false, kAsk: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
       seg: 1, toast: '', toastOn: false, coinKey: false, cofIdx: 1,
@@ -582,6 +583,8 @@ export default class Adwam extends DCLogic {
     const firstOpen = WAJIB.findIndex((k, i) => passed(i) && !doneSet.has(k));
     const toLog = firstOpen >= 0 ? firstOpen : -1;
     const city = d.place.name;
+    const wxKey = d.place.lat.toFixed(2) + ',' + d.place.lng.toFixed(2);
+    if (wxKey !== this.wxKey) { this.wxKey = wxKey; fetchWeather(d.place.lat, d.place.lng).then((w) => { if (!this.dead) this.setState({ wx: w, wxFail: false }); }).catch(() => { if (!this.dead) this.setState({ wxFail: true }); }); }
     const qibla = Math.round(qiblaDirection(d.place));
     const km = (() => { const R = 6371, r = (x) => x * Math.PI / 180, [la1, lo1] = [d.place.lat, d.place.lng], [la2, lo2] = KAABA; const a = Math.sin(r(la2 - la1) / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(r(lo2 - lo1) / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(a)) / 100) * 100; })();
 
@@ -692,8 +695,22 @@ export default class Adwam extends DCLogic {
       setCar: (el) => { if (!el || el === this.car) return; this.car = el; requestAnimationFrame(() => { if (this.car === el) el.scrollLeft = this.state.carIdx * (el.clientWidth || 390); }); },
       onCar: (e) => { this.carX = e.currentTarget.scrollLeft; this.carW = e.currentTarget.clientWidth || 390; if (this.craf) return; this.craf = requestAnimationFrame(() => { this.craf = null; const p = Math.max(0, Math.min(4, this.carX / this.carW)); this.setState({ carPos: p, carIdx: Math.round(p) }); }); },
       skyBg: 'linear-gradient(170deg, ' + mix(A[2][0], B[2][0]) + ' 0%, ' + mix(A[2][1], B[2][1]) + ' 60%, ' + mix(A[2][2], B[2][2]) + ' 100%)', sunCol: mix(A[3], B[3]), skyStar: lerp(A[5], B[5]).toFixed(2), sunX: (295 - 70 * Math.cos(Math.PI * sunT)).toFixed(1), sunY2: (225 - 70 * Math.sin(Math.PI * sunT)).toFixed(1), sunOp: lerp(A[6], B[6]).toFixed(2), sunGlowOp: lerp(A[6], B[6]).toFixed(2), moonOp: lerp(A[7], B[7]).toFixed(2), moonGlowOp: (0.22 * lerp(A[7], B[7])).toFixed(3), moonTf: 'translate(' + lerp(A[8], B[8]).toFixed(1) + ' ' + (lerp(A[9], B[9]) + (1 - lerp(A[7], B[7])) * 18).toFixed(1) + ') rotate(-20)', starMore: (lerp(A[7], B[7]) * lerp(A[5], B[5])).toFixed(2),
-      skies: skyData.map((k, i) => ({ name: k[0], time: k[1], sx: (295 - 70 * Math.cos(Math.PI * k[4])).toFixed(1), sy: (225 - 70 * Math.sin(Math.PI * k[4])).toFixed(1), txtOp: ((1 - clamp(y / 170)) * (1 - Math.min(1, Math.abs(i - cp)) * 0.9)).toFixed(2), txtY: (-y * 0.35).toFixed(1), star: [0.8, 0, 0.15, 0.5, 1][i], label: i === nextIdx ? 'Sholat berikutnya · ' + city : city + ' · ' + (nextTomorrow ? 'besok' : 'hari ini'), chip: i === nextIdx ? 'Adzan ' + dur(secs) + ' lagi' : !nextTomorrow && i < nextIdx ? (doneSet.has(WAJIB[i]) ? 'Sudah sholat ✓' : 'Sudah masuk · belum dicatat') : nextTomorrow ? 'Besok' : 'Adzan ' + dur(Math.max(0, Math.round((d.times[WAJIB[i]] - now) / 1000))) + ' lagi', scale: i === s.carIdx ? 1 : 0.93 })),
-      carDots: skyData.map((k, i) => { const dd = Math.min(1, Math.abs(i - cp)); return { w: (6 + 14 * (1 - dd)).toFixed(1) + 'px', bg: dd < 0.5 ? '#FFFFFF' : 'rgba(255,255,255,.45)' }; }),
+      skies: skyData.map((k, i) => ({ name: k[0], time: k[1], sx: (295 - 70 * Math.cos(Math.PI * k[4])).toFixed(1), sy: (225 - 70 * Math.sin(Math.PI * k[4])).toFixed(1), txtOp: ((1 - clamp(y / 170)) * (1 - Math.min(1, Math.abs(i - cp)) * 0.9)).toFixed(2), txtY: (-y * 0.35).toFixed(1), star: [0.8, 0, 0.15, 0.5, 1][i], label: i === nextIdx ? 'Sholat berikutnya · ' + city : 'Jadwal ' + (nextTomorrow ? 'besok' : 'hari ini') + ' · ' + city, chip: i === nextIdx ? 'Adzan ' + dur(secs) + ' lagi' : !nextTomorrow && i < nextIdx ? (doneSet.has(WAJIB[i]) ? 'Sudah sholat ✓' : 'Sudah masuk · belum dicatat') : nextTomorrow ? 'Besok' : 'Adzan ' + dur(Math.max(0, Math.round((d.times[WAJIB[i]] - now) / 1000))) + ' lagi', scale: i === s.carIdx ? 1 : 0.93 })),
+      carDots: skyData.map((k, i) => { const dd = Math.min(1, Math.abs(i - cp)); return { w: (6 + 14 * (1 - dd)).toFixed(1) + 'px', bg: dd < 0.5 ? '#FFFFFF' : 'rgba(255,255,255,.45)', name: k[0], op: (1 - dd * 0.5).toFixed(2), fw: dd < 0.5 ? 800 : 600, nx: i === nextIdx && !nextTomorrow, go: () => { vib(4); const el = this.car; if (el) el.scrollTo({ left: i * (el.clientWidth || 390), behavior: this.reduce ? 'auto' : 'smooth' }); } }; }),
+      ...(() => {
+        // Weather on the hero. Demo mode (and the preview, where the weather service can't be reached) can cycle through looks by tapping the chip.
+        const DEMO_WX = [{ code: 63, temp: 26 }, { code: 95, temp: 25 }, { code: 3, temp: 28 }, { code: 0, temp: 31 }];
+        const w = s.wxDemo >= 0 ? DEMO_WX[s.wxDemo] : s.wx;
+        const kind = w ? wxKind(w.code) : 'clear', wet = kind === 'rain' || kind === 'storm' || kind === 'drizzle';
+        const n = kind === 'storm' ? 70 : kind === 'rain' ? 55 : kind === 'drizzle' ? 28 : 0;
+        const drops = this.reduce ? [] : Array.from({ length: n }, (_, i) => { const r = (x) => ((Math.sin(i * 12.9898 + x * 78.233) * 43758.5453) % 1 + 1) % 1; return { l: (r(1) * 104 - 2).toFixed(1) + '%', dl: (-r(2) * 1.2).toFixed(2) + 's', du: ((kind === 'drizzle' ? 1.1 : 0.55) + r(3) * 0.35).toFixed(2) + 's', h: Math.round((kind === 'drizzle' ? 8 : 14) + r(4) * 12) + 'px', op: (0.25 + r(5) * 0.45).toFixed(2) }; });
+        const icon = kind === 'storm' ? 'M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1-.5 6.5M12.5 13l-2 4h3l-2 4' : wet ? 'M7 14a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 7.5a3.5 3.5 0 0 1-.5 6.5M8 17l-1 3M12 17l-1 3M16 17l-1 3' : kind === 'cloud' || kind === 'fog' ? 'M7 18a4.5 4.5 0 0 1 .5-9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z' : 'M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z';
+        return {
+          wxOn: !!w || DEMO, wxRain: n > 0, wxDrops: drops, wxStorm: kind === 'storm' && !this.reduce, wxCloud: kind !== 'clear', wxDim: wet ? (kind === 'storm' ? .42 : .28) : kind === 'cloud' || kind === 'fog' ? .14 : 0,
+          wxIcon: icon, wxText: w ? w.temp + '° · ' + wxLabel(w.code) : s.wxFail ? 'Coba cuaca' : 'Memuat cuaca…',
+          wxTap: () => { if (!DEMO) return; vib(4); set({ wxDemo: (s.wxDemo + 1) % DEMO_WX.length }); },
+        };
+      })(),
       greetTop: hourGreet + ' · ' + hj.day + ' ' + HIJRI_MONTHS[hj.month - 1], firstName, greetSize: greetSize("Assalamu'alaikum, " + firstName), initial: firstName.charAt(0).toUpperCase(),
       quick: [],
       dayOffset: (163.4 * (1 - todayDone / 5)).toFixed(1),
