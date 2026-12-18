@@ -342,13 +342,36 @@ export default class Adwam extends DCLogic {
     this.pgBusy = true; vibrate(5);
     this.setState({ pgDir: dir, mSel: null }, () => requestAnimationFrame(() => { this.pgPaint(dir > 0 ? 0 : 90, false); requestAnimationFrame(() => this.pgFinish(dir, true)); }));
   }
+  // ---- pinch with two fingers on the surah (or the zoom sheet) to make the ayat bigger or smaller
+  pinchStart(e) {
+    if (!e.touches || e.touches.length !== 2) return;
+    const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    // a second finger ends any page drag that had started
+    const p = this.pd; this.pd = null;
+    if (p && p.mode === 'h' && p.dir && !this.pgBusy) { this.pgBusy = true; this.pgFinish(p.dir, false); } else if (p && p.mode === 'h') this.pgNudge(0, true);
+    const zoomSheet = this.state.sheet === 'zoom';
+    this.pinch = { d0: Math.max(20, d), size0: zoomSheet ? (this.state.zoomSize || 48) : (useSettings.getState().arabicSize || 30), zoomSheet, last: 0, t: 0 };
+  }
+  pinchMove(e) {
+    const pz = this.pinch; if (!pz || !e.touches || e.touches.length !== 2) return;
+    const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const [lo, hi, stp] = pz.zoomSheet ? [28, 80, 4] : [22, 48, 2];
+    const size = Math.max(lo, Math.min(hi, Math.round((pz.size0 * d) / pz.d0 / stp) * stp)), now = performance.now();
+    if (size === pz.last || now - pz.t < 80) return;
+    pz.last = size; pz.t = now; vibrate(3);
+    if (pz.zoomSheet) this.setState({ zoomSize: size });
+    else { useSettings.getState().set({ arabicSize: size }); this.toastMsg('Ukuran ayat ' + size + ' px'); }
+  }
+  pinchEnd(e) {
+    if (this.pinch && (!e.touches || e.touches.length < 2)) { this.pinch = null; this.pgDragged = true; setTimeout(() => { this.pgDragged = false; }, 80); }
+  }
   pgDown(e) {
-    if (this.pgBusy || (e.button !== undefined && e.button > 0)) return;
+    if (this.pgBusy || this.pinch || e.isPrimary === false || (e.button !== undefined && e.button > 0)) return;
     const r = e.currentTarget.getBoundingClientRect(), now = performance.now();
     this.pd = { x: e.clientX, y: e.clientY, t: now, mode: null, el: e.currentTarget, id: e.pointerId, rx: (e.clientX - r.left) / r.width, hist: [[now, 0]] };
   }
   pgMove(e) {
-    const p = this.pd; if (!p) return;
+    const p = this.pd; if (!p || this.pinch) return;
     const k = this.rootEl ? this.rootEl.getBoundingClientRect().width / (this.rootEl.offsetWidth || 390) : 1;
     const dx = (e.clientX - p.x) / k, dy = (e.clientY - p.y) / k;
     if (!p.mode) {
@@ -764,7 +787,7 @@ export default class Adwam extends DCLogic {
       toggleTajwid: () => setS({ tajwidOn: !st.tajwidOn }), toggleTr: () => setS({ translationOn: !st.translationOn }),
       tajwidBg: st.tajwidOn ? '#0E5E4A' : '#EDEDE8', tajwidFg: st.tajwidOn ? '#FFFFFF' : '#3B4640', trBg: st.translationOn ? '#0E5E4A' : '#EDEDE8', trFg: st.translationOn ? '#FFFFFF' : '#3B4640',
       playAll: () => { if (!sd) return; if (s.playAyat !== null) { stopAudio(); set({ playAyat: null }); return; } const list = sd.ayahs.map((a, i) => ({ n: a.number, idx: i })); this.setState({ playAyat: 'all' }); this.playSeq(list, 0); },
-      readerAr: (st.arabicSize || 30) + 'px',
+      readerAr: (st.arabicSize || 30) + 'px', readerArSm: Math.max(20, (st.arabicSize || 30) - 6) + 'px', pinchStart: (e) => this.pinchStart(e), pinchMove: (e) => this.pinchMove(e), pinchEnd: (e) => this.pinchEnd(e),
       ...(() => {
         const M = [['belajar', 'Belajar', 'M12 3l9 4.5-9 4.5-9-4.5L12 3zM6 9.5V15c0 1.5 2.7 3 6 3s6-1.5 6-3V9.5'], ['mushaf', 'Mushaf', 'M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13'], ['hafalan', 'Hafalan', 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'], ['terjemah', 'Terjemah', 'M4 5h7M7.5 3v2M5.5 5c.5 3 2.5 5.5 5 6.5M9.5 5c-.5 3-2.5 5.5-5 6.5M13 20l4-9 4 9M14.5 17h5']];
         const mode = st.readMode || 'belajar', mi = Math.max(0, M.findIndex((m) => m[0] === mode));
@@ -776,7 +799,7 @@ export default class Adwam extends DCLogic {
           modeX: 'calc(' + mi + ' * 100%)', modeHint: HINT[mode],
           mBelajar: mode === 'belajar', mMushaf: mode === 'mushaf', notMushaf: mode !== 'mushaf', toolsOn: !!s.mTools, toolsFg: s.mTools ? '#0E5E4A' : '#101814', toggleTools: () => { vib(4); set({ mTools: !s.mTools }); },
           bookH: 'calc(var(--adwam-h, 844px) - ' + (s.mTools ? 300 : 250) + 'px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))', mHafalan: mode === 'hafalan', mTerjemah: mode === 'terjemah', showAyat: !!sd,
-          arSmaller: () => { vib(4); setS({ arabicSize: Math.max(22, (st.arabicSize || 30) - 2) }); }, arBigger: () => { vib(4); setS({ arabicSize: Math.min(44, (st.arabicSize || 30) + 2) }); },
+          arSmaller: () => { vib(4); setS({ arabicSize: Math.max(22, (st.arabicSize || 30) - 2) }); }, arBigger: () => { vib(4); setS({ arabicSize: Math.min(48, (st.arabicSize || 30) + 2) }); }, sizeBarOn: !!s.mTools && mode !== 'mushaf',
           hafalN, hafalPct: sd ? (hafalN / sd.ayahs.length * 100) + '%' : '0%', hfAllLabel: s.hfShow ? 'Samarkan semua' : 'Tampilkan semua', hfAll: () => { vib(4); set({ hfShow: !s.hfShow, peek: {} }); },
           hasSel: !!selA, selNo: selA ? selA.numberInSurah : '', selTr: selA ? selA.translation : '',
           selRead: selA ? readSet.has(selA.number) : false, selReadLabel: selA && readSet.has(selA.number) ? 'Sudah dibaca ✓' : 'Tandai dibaca',
@@ -807,6 +830,7 @@ export default class Adwam extends DCLogic {
             badge: rd ? '#0E5E4A' : '#F3F3EF', badgeFg: rd ? '#FFFFFF' : '#3B4640', badgeText: rd ? '✓' : String(a.numberInSurah), markLabel: 'Tandai ayat ' + a.numberInSurah,
             mark: () => { vib(6); this.toggleRead(a.number, !rd); setS({ quranLast: { surah: surahN, ayah: a.numberInSurah } }); if (!rd && this.pendingLesson && this.pendingLesson.data.surah.number === surahN && sd.ayahs.every((x) => x.number === a.number || readSet.has(x.number))) { completeLesson(this.pendingLesson, 100, this.pendingLesson.data.minutes); this.pendingLesson = null; } },
             play: () => { if (s.playAyat === i) { stopAudio(); set({ playAyat: null }); return; } set({ playAyat: i }); playAudio(ayahAudio(a.number), () => { if (this.state.playAyat === i) this.setState({ playAyat: null }); }).then((au) => { if (!au) toast('Audio butuh internet'); }); },
+            zoom: () => { vib(5); set({ sheet: 'zoom', zoomI: i, zoomSize: s.zoomSize || Math.max(44, (st.arabicSize || 30) + 14) }); }, zoomLabel: 'Perbesar ayat ' + a.numberInSurah,
             toggleTafsir: () => set({ tafsir: Object.assign({}, s.tafsir, { [i]: !op }) }), tafsirLabel: op ? 'Tutup tafsir' : 'Tafsir', tafsirMax: op ? '4000px' : '0px',
             words: words.map((w, wi) => { const on = st.tajwidOn && w.r && !SILENT.has(w.code); return { t: '', segs: w.segs.map((x, si) => ({ t: x.t + (si === w.segs.length - 1 ? ' ' : ''), c: st.tajwidOn && x.r ? x.r.data.color : '#101814' })), blur: shown || wi === 0 ? '0px' : '7px', color: on ? w.r.data.color : '#101814', line: on ? w.r.data.color + '55' : 'transparent', open: () => { if (w.r) set({ sheet: 'rule', rule: w.r.id, word: w.segs.map((x) => x.t).join(''), ruleAyah: a.number, seen: Object.assign({}, s.seen, { [w.r.id]: 1 }) }); } }; }) }; }) : [];
         // ---- paged mushaf: group ayat by their Madinah mushaf page, plus a closing page
@@ -840,7 +864,13 @@ export default class Adwam extends DCLogic {
           };
         })();
         const sa = s.mSel !== null && s.mSel !== undefined ? ayat[s.mSel] : null;
-        const selActs = { selBm: () => sa && sa.bmToggle(), selBmLabel: sa ? sa.bmLabel : '', selBmBg: sa ? sa.bmBg : '#F3F3EF', selBmFg: sa ? sa.bmFg : '#5B6660', selBmFill: sa ? sa.bmFill : 'none', selPlay: () => sa && sa.play(), selMark: () => sa && sa.mark(), selTafsirOpen: !!(sa && s.tafsir[s.mSel]), selTafsir: sa ? sa.tafsir : '', selTafsirSrc: sa ? sa.tafsirSrc : '', selTafsirToggle: () => sa && sa.toggleTafsir(), selTafsirLabel: sa && s.tafsir[s.mSel] ? 'Tutup tafsir' : 'Tafsir' };
+        const selActs = { selBm: () => sa && sa.bmToggle(), selBmLabel: sa ? sa.bmLabel : '', selBmBg: sa ? sa.bmBg : '#F3F3EF', selBmFg: sa ? sa.bmFg : '#5B6660', selBmFill: sa ? sa.bmFill : 'none', selPlay: () => sa && sa.play(), selMark: () => sa && sa.mark(), selTafsirOpen: !!(sa && s.tafsir[s.mSel]), selTafsir: sa ? sa.tafsir : '', selTafsirSrc: sa ? sa.tafsirSrc : '', selTafsirToggle: () => sa && sa.toggleTafsir(), selTafsirLabel: sa && s.tafsir[s.mSel] ? 'Tutup tafsir' : 'Tafsir' , selZoom: () => sa && sa.zoom() };
+        const zi = s.zoomI || 0, za = s.sheet === 'zoom' ? ayat[zi] : null, zs = s.zoomSize || 48;
+        Object.assign(selActs, { sheetZoom: !!za, zoomTitle: za ? sInfo[0].toUpperCase() + ' · AYAT ' + za.no : '', zoomAr: za ? za.arPlain : '', zoomId: za ? za.id : '', zoomPx: zs + 'px', zoomSize: zs,
+          onZoomSize: (e) => set({ zoomSize: Number(e.target.value) }), zoomSmaller: () => { vib(4); set({ zoomSize: Math.max(28, zs - 4) }); }, zoomBigger: () => { vib(4); set({ zoomSize: Math.min(80, zs + 4) }); },
+          zoomPrevOp: zi > 0 ? 1 : 0.35, zoomNextOp: zi < ayat.length - 1 ? 1 : 0.35,
+          zoomPrev: () => { if (zi > 0) { vib(4); set({ zoomI: zi - 1 }); } }, zoomNext: () => { if (zi < ayat.length - 1) { vib(4); set({ zoomI: zi + 1 }); } },
+          zoomPlay: () => za && za.play(), zoomPlayLabel: s.playAyat === zi ? 'Berhenti' : 'Putar ayat' });
         return { ...book, ...selActs, ayat, legend: rules.filter((r) => used.has(r.id)).map((r) => ({ name: r.title, color: r.data.color, open: () => set({ sheet: 'rule', rule: r.id, word: '', ruleAyah: 0, seen: Object.assign({}, s.seen, { [r.id]: 1 }) }) })) }; })(),
       finishRead: () => { if (!sd) return; sd.ayahs.forEach((a) => this.toggleRead(a.number, true)); setS({ quranLast: { surah: surahN, ayah: sInfo[2] } }); if (this.pendingLesson && this.pendingLesson.data.surah.number === surahN) { completeLesson(this.pendingLesson, 100, this.pendingLesson.data.minutes); this.pendingLesson = null; } set({ sheet: 'result' }); },
       readCount: sd ? Math.max(readCount, s.sheet === 'result' ? sInfo[2] : 0) : 0, tajwidSeen: Object.keys(s.seen).length,
