@@ -32,6 +32,8 @@ export interface Settings {
   qari: string
   /** reminder sound id from content/sounds.ts */
   notifSound: string
+  /** coachmark tours already shown */
+  coachSeen: Record<string, boolean>
   readMode: 'belajar' | 'mushaf' | 'hafalan' | 'terjemah'
   hafal: Record<number, 1>
   bookmarks: { s: number; a: number; t: number }[] // saved ayat, newest first // global ayah numbers marked as memorised
@@ -64,6 +66,7 @@ export const useSettings = create<Settings>()(
       khatamTargetDays: 0,
       qari: 'ar.alafasy',
       notifSound: DEFAULT_SOUND,
+      coachSeen: {},
       readMode: 'belajar',
       hafal: {},
       bookmarks: [],
