@@ -465,7 +465,7 @@
 </div>
 </sc-if>
 <sc-if value="{{showAyat}}" hint-placeholder-val="{{ true }}">
-<div data-coach="book" ref="{{setBook}}" onPointerDown="{{pgDown}}" onPointerMove="{{pgMove}}" onPointerUp="{{pgUp}}" onPointerCancel="{{pgCancel}}" style="position: relative; height: {{bookH}}; perspective: 1800px; touch-action: none; user-select: none; -webkit-user-select: none; margin-left: 6px">
+<div data-coach="book" class="noselect" ref="{{setBook}}" onContextMenu="{{noMenu}}" onPointerDown="{{pgDown}}" onPointerMove="{{pgMove}}" onPointerUp="{{pgUp}}" onPointerCancel="{{pgCancel}}" style="position: relative; height: {{bookH}}; perspective: 1800px; touch-action: none; user-select: none; -webkit-user-select: none; margin-left: 6px">
 <div style="position: absolute; inset: 4px 2px 4px -6px; border-radius: 18px 6px 6px 18px; background: #EFE6D0; box-shadow: 0 6px 18px rgba(60,45,15,.12)"></div>
 <div style="position: absolute; inset: 2px 1px 2px -3px; border-radius: 18px 6px 6px 18px; background: #F5EEDC"></div>
 <div style="position: absolute; inset: 0">

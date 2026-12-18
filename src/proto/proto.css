@@ -30,3 +30,5 @@ button:active{transform:scale(.95)}
 @keyframes shimmer{from{background-position:120% 0}to{background-position:-20% 0}}.shimmer{background:linear-gradient(90deg,#EFEFEA 30%,#F8F8F5 50%,#EFEFEA 70%);background-size:300% 100%;animation:shimmer 1.4s ease-in-out infinite}
 @keyframes loadbar{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}.loadbar{animation:loadbar 1.3s cubic-bezier(.4,0,.2,1) infinite}
 @media (prefers-reduced-motion:reduce){.ldRing,.ldBook,.ldDots span,.shimmer,.loadbar{animation:none}}
+/* mushaf book: a long press or a swipe must turn the page, not start text selection or the copy menu (Android) */
+.noselect,.noselect *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}

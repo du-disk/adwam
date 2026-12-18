@@ -377,7 +377,7 @@ export default class Adwam extends DCLogic {
     if (!p.mode) {
       // lock to a horizontal drag early: 6px and more sideways than up/down
       if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy)) {
-        p.mode = 'h'; try { p.el.setPointerCapture(p.id); } catch { /* ignore */ }
+        p.mode = 'h'; try { p.el.setPointerCapture(p.id); } catch { /* ignore */ } try { const sl = window.getSelection(); if (sl && !sl.isCollapsed) sl.removeAllRanges(); } catch { /* ignore */ }
         const pg = this.state.pg || 0, total = this.pgTotal || 1, dir = dx > 0 ? 1 : -1;
         p.dir = (dir > 0 && pg < total - 1) || (dir < 0 && pg > 0) ? dir : 0;
         if (p.dir) this.setState({ pgDir: p.dir, mSel: null });
@@ -860,7 +860,7 @@ export default class Adwam extends DCLogic {
             pgNext: () => this.turnPage(1), pgPrev: () => this.turnPage(-1),
             setBook: (el) => { if (el) { this.bookEl = el; this.bookH = el.clientHeight || this.bookH; this.bookW = el.clientWidth || this.bookW; } },
             setTopPage: (el) => { this.topPageEl = el; }, setTopShade: (el) => { this.topShadeEl = el; }, setTopBack: (el) => { this.topBackEl = el; }, pgBackOp: 0, setUnderShade: (el) => { this.underShadeEl = el; },
-            pgDown: (e) => this.pgDown(e), pgMove: (e) => this.pgMove(e), pgUp: (e) => this.pgUp(e), pgCancel: () => this.pgUp(null),
+            noMenu: (e) => e.preventDefault(), pgDown: (e) => this.pgDown(e), pgMove: (e) => this.pgMove(e), pgUp: (e) => this.pgUp(e), pgCancel: () => this.pgUp(null),
           };
         })();
         const sa = s.mSel !== null && s.mSel !== undefined ? ayat[s.mSel] : null;
