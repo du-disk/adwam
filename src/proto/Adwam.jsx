@@ -768,7 +768,7 @@ export default class Adwam extends DCLogic {
           })(),
         };
       })(),
-      greetTop: hourGreet + ' · ' + hj.day + ' ' + HIJRI_MONTHS[hj.month - 1], firstName, greetSize: greetSize("Assalamu'alaikum, " + firstName), initial: firstName.charAt(0).toUpperCase(),
+      greetTop: hourGreet + ' · ' + hj.day + ' ' + HIJRI_MONTHS[hj.month - 1], firstName, greetSize: greetSize("Assalamu'alaikum, " + firstName), initial: firstName.charAt(0).toUpperCase(), avRing: (147.7 * (1 - Math.min(1, sholatN / 5))).toFixed(1), avCls: s.bumpKey ? 'tA' : 'tB', avChip: streak + ' hari', avDot: !(st.coachSeen || {}).profileOpened || !(WAJIB.some((k) => st.notify[k]) || st.notify.ngaji), avAria: 'Buka profil · ' + sholatN + ' dari 5 sholat hari ini · ' + streak + ' hari istiqamah',
       quick: [],
       dayOffset: (163.4 * (1 - todayDone / 5)).toFixed(1),
       flipDeg: s.flipped ? '180deg' : '0deg', flip: () => set({ flipped: !s.flipped }),
@@ -1330,7 +1330,7 @@ export default class Adwam extends DCLogic {
         const got = B.filter((b) => b[2]).length, sw = (on, k) => ({ [k + 'Track']: on ? '#2F6F5A' : '#DCDDD6', [k + 'Knob']: on ? '22px' : '2px' });
         const cof = [[1, 15000], [2, 25000], [3, 50000]], ci = cofSel;
         const notifOn = WAJIB.some((k) => st.notify[k]) || st.notify.ngaji;
-        return Object.assign({ openProfil: () => { vib(5); top(); set({ tab: 'profil', y: 0, navMin: false }); }, pSholat: go('sholat', { sView: 'jadwal' }), pJuz: go('quran', { qView: 'list' }), pLesson: go('belajar', { bView: 'map' }), goHome: go('home'), backProfil: () => this.back(go('home')),
+        return Object.assign({ openProfil: () => { vib(5); top(); if (!(st.coachSeen || {}).profileOpened) setS({ coachSeen: Object.assign({}, st.coachSeen, { profileOpened: true }) }); set({ tab: 'profil', y: 0, navMin: false }); }, pSholat: go('sholat', { sView: 'jadwal' }), pJuz: go('quran', { qView: 'list' }), pLesson: go('belajar', { bView: 'map' }), goHome: go('home'), backProfil: () => this.back(go('home')),
           fullName: (d.profile && d.profile.name) || 'Sahabat Adwam', accountLine: DEMO ? 'Mode coba · data tersimpan di HP ini' : 'Akun Google',
           ...(() => {
             const maxDay = Math.max(0, ...weekDates.map((dt) => WAJIB.filter((k) => d.prayerWeek.some((r) => r.date === dt && r.key === k)).length));

@@ -17,7 +17,7 @@ const TOURS: Record<string, Step[]> = {
     { target: 'today', title: 'Target hari ini', text: 'Lingkaran ini menunjukkan progres ibadahmu hari ini. Ketuk salah satu baris untuk melihat dan mencatatnya.' },
     { target: 'nav', title: 'Menu utama', text: 'Ketuk untuk pindah halaman. Tahan sebentar untuk pintasan, atau geser jari di sepanjang bar untuk berpindah cepat.' },
     { target: 'fab', title: 'Menu cepat', text: 'Catat sedekah, setoran kurban, dzikir, dan arah kiblat dari halaman mana saja.' },
-    { target: 'profile', title: 'Profil dan pengaturan', text: 'Atur lokasi jadwal sholat, qari, suara pengingat adzan, dan tampilan.' },
+    { target: 'profile', title: 'Profil kamu', text: 'Lingkaran emas = sholat hari ini, angka di bawah = hari istiqamah. Ketuk untuk melihat pencapaian dan mengatur lokasi, pengingat adzan, qari, serta tampilan.' },
   ],
   mushaf: [
     { target: 'book', title: 'Baca seperti mushaf', text: 'Geser ke kanan untuk halaman berikutnya dan ke kiri untuk sebelumnya. Ketuk ayat untuk memutar, menyimpan, atau membaca tafsirnya.' },

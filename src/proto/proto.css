@@ -40,3 +40,5 @@ button:active{transform:scale(.95)}
 .wxCloudA{animation:wxDriftA 40s ease-in-out infinite alternate}.wxCloudB{animation:wxDriftB 52s ease-in-out infinite alternate}
 @media (prefers-reduced-motion: reduce){.wxDrop,.wxFlash,.wxCloudA,.wxCloudB{animation:none}.wxFlash{opacity:0}}
 .setc>:first-child,.setc>sc-if:first-child>:first-child{border-top:0!important}
+
+.avPulse{animation:avPulse 2s ease-out infinite}@keyframes avPulse{0%{box-shadow:0 0 0 0 rgba(227,205,154,.7)}70%{box-shadow:0 0 0 8px rgba(227,205,154,0)}100%{box-shadow:0 0 0 0 rgba(227,205,154,0)}}@media (prefers-reduced-motion:reduce){.avPulse{animation:none}}
