@@ -54,7 +54,32 @@ interface ApiEdition {
   ayahs: ApiAyah[]
 }
 
-export async function fetchSurah(n: number): Promise<SurahText> {
+const MEM = new Map<number, SurahText>()
+const INFLIGHT = new Map<number, Promise<SurahText>>()
+
+/** A surah already in memory, so a screen can show it without waiting a frame. */
+export function peekSurah(n: number): SurahText | undefined {
+  return MEM.get(n)
+}
+
+/** Surah numbers saved on this device (readable offline). */
+export async function savedSurahs(): Promise<number[]> {
+  return (await db.surahs.toCollection().primaryKeys()) as number[]
+}
+
+/** Load a surah: memory, then IndexedDB, then network. Parallel calls share one request. */
+export function fetchSurah(n: number): Promise<SurahText> {
+  const m = MEM.get(n)
+  if (m) return Promise.resolve(m)
+  let p = INFLIGHT.get(n)
+  if (!p) {
+    p = loadSurah(n).then((s) => { MEM.set(n, s); return s }).finally(() => INFLIGHT.delete(n))
+    INFLIGHT.set(n, p)
+  }
+  return p
+}
+
+async function loadSurah(n: number): Promise<SurahText> {
   const cached = await db.surahs.get(n)
   if (cached) return cached
   const res = await fetch(`${API}/surah/${n}/editions/quran-uthmani,quran-tajweed,id.indonesian,en.transliteration`)
@@ -189,4 +214,39 @@ export async function fetchKemenagText(n: number): Promise<string[]> {
   const { text } = await loadKemenag(n)
   if (!text.some(Boolean)) throw new Error('teks kosong')
   return text
+}
+
+/** Surahs whose Kemenag text (and tafsir) is saved on this device. */
+export async function savedKemenag(): Promise<number[]> {
+  const out: number[] = []
+  for (let n = 1; n <= 114; n++) if ((await getMeta<string[] | null>('teks-kemenag:' + n, null))?.length) out.push(n)
+  return out
+}
+
+/**
+ * Save the whole Quran text for offline use: Madinah text, tajweed, translation and latin
+ * (alquran.cloud), plus the Kemenag text and tafsir. Skips what is already saved, runs a few
+ * requests at a time, and stops early when `ctl.stop` becomes true.
+ */
+export async function downloadQuran(ctl: { stop: boolean }, onProgress: (done: number, total: number) => void): Promise<{ done: number; failed: number }> {
+  const haveA = new Set(await savedSurahs()), haveK = new Set(await savedKemenag())
+  const isDone = (n: number) => haveA.has(n) && haveK.has(n)
+  const todo = Array.from({ length: 114 }, (_, i) => i + 1).filter((n) => !isDone(n))
+  let done = 114 - todo.length, failed = 0, next = 0
+  onProgress(done, 114)
+  const worker = async () => {
+    while (!ctl.stop && next < todo.length) {
+      const n = todo[next++]
+      try {
+        if (!haveA.has(n)) await loadSurah(n)
+        if (!haveK.has(n)) await fetchKemenagText(n)
+        done++
+      } catch {
+        failed++
+      }
+      if (!ctl.stop) onProgress(done, 114)
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
+  return { done, failed }
 }

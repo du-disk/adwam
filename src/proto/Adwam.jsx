@@ -9,7 +9,7 @@ import { db, save, softDelete, uid, today } from '../lib/db'
 import { bumpActivity } from '../lib/hooks'
 import { completeLesson, nextLesson, tahapUnlocked } from '../lib/learn'
 import { WAJIB, PRAYER_LABEL, hhmm, qiblaDirection } from '../lib/prayer'
-import { BASMALAH, fetchSurah, fetchTafsir, fetchKemenagText, TAFSIR_SOURCE, fetchSurahNames, ayahAudio, QARI, globalAyah, juzOf, JUZ_START } from '../lib/quran'
+import { BASMALAH, fetchSurah, peekSurah, savedSurahs, savedKemenag, downloadQuran, fetchTafsir, fetchKemenagText, TAFSIR_SOURCE, fetchSurahNames, ayahAudio, QARI, globalAyah, juzOf, JUZ_START } from '../lib/quran'
 import { SURAH, TOTAL_AYAT } from '../lib/surahs'
 import { parseTajweed } from '../lib/tajweed'
 import { ANIMALS, rupiahShort } from '../lib/habits'
@@ -97,6 +97,9 @@ export default class Adwam extends DCLogic {
     this.reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   componentDidMount() {
+    this.onOnline = () => { if (this.state.qView === 'surah' && this.state.surahErr && this.state.tab === 'quran') { this.toastMsg && this.toastMsg('Internet kembali, membuka surat…'); this.openSurah(this.state.surahN); } };
+    if (typeof window !== 'undefined') window.addEventListener('online', this.onOnline);
+    this.refreshOffline();
     if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(() => { if (!this.dead) this.forceUpdate(); });
     this.ct = setTimeout(() => { if (this.car) this.car.scrollLeft = this.state.carIdx * 390; }, 80);
     fetchSurahNames().then((names) => this.setState({ names })).catch(() => {});
@@ -142,7 +145,7 @@ export default class Adwam extends DCLogic {
     stopAudio();
     if (this.hIdx > 0) history.back(); else fallback();
   }
-  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); document.removeEventListener('click', this.onDocClick, true); this.stopCompass(); stopAudio(); }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); window.removeEventListener('online', this.onOnline); document.removeEventListener('click', this.onDocClick, true); this.stopCompass(); stopAudio(); }
   viewKey(s) { return { tab: s.tab, bView: s.bView, qView: s.qView, sView: s.sView, seg: s.seg, surahN: s.surahN }; }
   seGo(key, action, dstKey) {
     if (this.seBusy) return;
@@ -239,8 +242,9 @@ export default class Adwam extends DCLogic {
   }
   openSurah(n, ayah) {
     if (this.el) this.el.scrollTop = 0;
-    const have = this.state.surahData && this.state.surahData.number === n;
-    this.setState({ tab: 'quran', qView: 'surah', surahN: n, y: 0, tafsir: {}, playAyat: null, surahErr: false, surahSlow: false, pg: 0, pgDir: 0, mSel: null, peek: {}, hfShow: false, surahData: have ? this.state.surahData : null });
+    const mem = peekSurah(n), have = !!mem || (this.state.surahData && this.state.surahData.number === n);
+    stopAudio();
+    this.setState({ tab: 'quran', qView: 'surah', surahN: n, y: 0, tafsir: {}, playAyat: null, surahErr: false, surahSlow: false, surahOffline: [], pg: 0, pgDir: 0, mSel: null, peek: {}, hfShow: false, surahData: mem || (have ? this.state.surahData : null) });
     clearTimeout(this.slowT); clearInterval(this.tipT);
     if (have) this.loadTafsir(n);
     if (!have) {
@@ -249,8 +253,23 @@ export default class Adwam extends DCLogic {
       this.tipT = setInterval(() => { if (this.state.surahData || this.state.surahErr) { clearInterval(this.tipT); return; } this.setState({ tipIdx: (this.state.tipIdx || 0) + 1 }); }, 3200);
     }
     this.loadKemText(n);
-    fetchSurah(n).then((data) => { clearTimeout(this.slowT); clearInterval(this.tipT); if (this.state.surahN === n) { const pages = []; data.ayahs.forEach((a) => { if (pages[pages.length - 1] !== a.page) pages.push(a.page); }); const ta = ayah ? data.ayahs[Math.min(ayah, data.ayahs.length) - 1] : null; this.setState({ surahData: data, surahSlow: false, pg: ta ? Math.max(0, pages.indexOf(ta.page)) : 0 }); this.loadTafsir(n); const nx = n < 114 ? n + 1 : 0; if (nx) setTimeout(() => fetchSurah(nx).catch(() => {}), 1500); } if (ayah && ayah > 1) setTimeout(() => { const el = this.rootEl && this.rootEl.querySelector('[data-ayah="' + ayah + '"]'); if (el && this.el) this.el.scrollTop = el.offsetTop - 120; }, 120); })
-      .catch(() => { clearTimeout(this.slowT); clearInterval(this.tipT); if (this.state.surahN === n) this.setState({ surahErr: true, surahSlow: false }); });
+    fetchSurah(n).then((data) => { clearTimeout(this.slowT); clearInterval(this.tipT); if (this.state.surahN === n) { const pages = []; data.ayahs.forEach((a) => { if (pages[pages.length - 1] !== a.page) pages.push(a.page); }); const ta = ayah ? data.ayahs[Math.min(ayah, data.ayahs.length) - 1] : null; this.refreshOffline(); this.setState({ surahData: data, surahSlow: false, pg: ta ? Math.max(0, pages.indexOf(ta.page)) : 0 }); this.loadTafsir(n); const nx = n < 114 ? n + 1 : 0; if (nx) setTimeout(() => fetchSurah(nx).catch(() => {}), 1500); } if (ayah && ayah > 1) setTimeout(() => { const el = this.rootEl && this.rootEl.querySelector('[data-ayah="' + ayah + '"]'); if (el && this.el) this.el.scrollTop = el.offsetTop - 120; }, 120); })
+      .catch(() => { clearTimeout(this.slowT); clearInterval(this.tipT); if (this.state.surahN === n) { this.setState({ surahErr: true, surahSlow: false, surahOnline: typeof navigator === 'undefined' || navigator.onLine !== false }); savedSurahs().then((l) => { if (this.state.surahN === n) this.setState({ surahOffline: l.filter((x) => x !== n).sort((a, b) => a - b) }); }).catch(() => {}); } });
+  }
+  refreshOffline() {
+    Promise.all([savedSurahs(), savedKemenag()]).then(([a, k]) => {
+      const ks = new Set(k), full = a.filter((x) => ks.has(x));
+      this.setState({ offSaved: full.length, offSet: full });
+    }).catch(() => {});
+    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => this.setState({ offMB: Math.max(0.1, (e.usage || 0) / 1048576) })).catch(() => {});
+  }
+  startDownload() {
+    if (this.state.dlRun) { this.dlCtl.stop = true; this.setState({ dlRun: false }); this.toastMsg('Dijeda. Ketuk lanjutkan kapan saja.'); return; }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { this.toastMsg('Butuh internet untuk menyimpan'); return; }
+    const ctl = { stop: false }; this.dlCtl = ctl; let last = 0;
+    this.setState({ dlRun: true });
+    downloadQuran(ctl, (done) => { const t = Date.now(); if (t - last > 250 || done === 114) { last = t; this.setState({ offSaved: done }); } })
+      .then((r) => { if (ctl.stop) return; this.setState({ dlRun: false }); this.refreshOffline(); this.toastMsg(r.failed ? r.failed + ' surat gagal, ketuk lanjutkan untuk mencoba lagi' : 'Alhamdulillah, seluruh Al-Quran tersimpan'); });
   }
   loadKemText(n) {
     if (this.state.kemText && this.state.kemText.n === n) return;
@@ -480,7 +499,9 @@ export default class Adwam extends DCLogic {
   }
   playSeq(list, i) {
     if (i >= list.length) { this.setState({ playAyat: null }); return; }
+    this.seq = list; this.seqI = i;
     this.setState({ playAyat: list[i].idx }); this.followPage(list[i].idx);
+    if ((useSettings.getState().readMode || 'belajar') !== 'mushaf') setTimeout(() => { const el = this.rootEl && this.rootEl.querySelector('[data-ayah="' + (list[i].idx + 1) + '"]'); if (el && this.el) this.el.scrollTo({ top: Math.max(0, el.offsetTop - 140), behavior: 'smooth' }); }, 60);
     playAudio(ayahAudio(list[i].n), () => { if (this.state.playAyat === list[i].idx || this.state.playAyat === 'all') this.playSeq(list, i + 1); });
   }
   startLessonFor(lesson) {
@@ -862,8 +883,8 @@ export default class Adwam extends DCLogic {
       heroY: (y * 0.35).toFixed(1), heroScale: (1 + clamp(y / 400) * 0.12).toFixed(3), sunY: (y * 0.6).toFixed(1),
       hdrOpacity: isLesson ? 0 : clamp((y - (isSurah ? 140 : s.tab === 'home' ? 190 : 40)) / 70).toFixed(2), hdrY: isLesson ? -60 : (clamp((y - (isSurah ? 140 : s.tab === 'home' ? 190 : 40)) / 70) * 12 - 12).toFixed(1),
       hdrTitle: isSurah ? sInfo[0] + ' · ' + readCount + '/' + sInfo[2] + ' ayat' : s.tab === 'home' ? PRAYER_LABEL[d.next.key] + ' ' + hhmm(d.next.at) + ' · ' + dur(secs) + ' lagi' : titles[s.tab],
-      showNav: !isLesson && !(isSurah && (st.readMode || 'belajar') === 'mushaf') && !(s.tab === 'sholat' && s.sView === 'tasbih'),
-      scrollPb: isSurah && (st.readMode || 'belajar') === 'mushaf' ? '20px' : '130px',
+      showNav: !isLesson && !isSurah && !(s.tab === 'sholat' && s.sView === 'tasbih'),
+      scrollPb: isSurah ? ((st.readMode || 'belajar') === 'mushaf' ? '20px' : s.playAyat !== null && s.playAyat !== undefined ? '120px' : '40px') : '130px',
       bubbleLeft: 'calc(4px + ' + tabIdx + ' * (100% - 8px) / 4)',
       nav: tabs.map((t, ti) => ({ label: t[1], icon: icons[t[0]], go: (e) => { if (e && e.detail !== 0) return; navGo(ti); }, ...(() => { const on = s.scrubIdx !== null ? s.scrubIdx === ti : s.tab === t[0], mn = s.navMin; return { flex: on ? (mn ? '1' : '1.9') : '1', op: 1, bg: on ? 'rgba(14,94,74,.14)' : 'transparent', color: on ? '#0E5E4A' : '#4A5550', iconClass: on ? (s.navBump ? 'bA' : 'bB') : '', fill: on ? 'currentColor' : 'none', labelW: on && !mn ? '80px' : '0px', labelOp: on && !mn ? 1 : 0, dot: t[0] === 'belajar' && !on && !(d.act.lessons > 0) ? 1 : 0 }; })() })),
       streak: streak, tahap1: tahap1, sholatN: sholatN,
@@ -934,10 +955,26 @@ export default class Adwam extends DCLogic {
         return SURAH.map((r, i) => { const n = i + 1, p = sPct(n); return mkRow(n, r[0], (r[3] ? 'Makkiyah' : 'Madaniyah') + ' · ' + r[2] + ' ayat' + (n === lastSurah && p < 100 ? ' · lanjutkan' : ''), names[i] || '', p, () => openSurahSe(n, n === lastSurah ? nextAyat : 1), 'q' + n); }); })(),
       surahAr: names[surahN - 1] || '', surahName: sInfo[0], surahMeta: 'Surat ke-' + surahN + ' · ' + (sInfo[3] ? 'Makkiyah' : 'Madaniyah') + ' · ' + sInfo[2] + ' ayat', surahAyat: sInfo[2],
       readPct: sd ? (readCount / sInfo[2] * 100) + '%' : s.surahErr ? '0%' : '35%', barClass: sd || s.surahErr ? '' : 'loadbar',
-      readText: sd ? readCount + ' dari ' + sInfo[2] + ' ayat ditandai dibaca' : s.surahErr ? 'Belum tersambung' : 'Menyiapkan ' + sInfo[2] + ' ayat…',
+      readText: sd ? readCount + ' dari ' + sInfo[2] + ' ayat ditandai dibaca' : s.surahErr ? 'Menunggu koneksi' : 'Menyiapkan ' + sInfo[2] + ' ayat…',
       surahLoading: isSurah && !sd && !s.surahErr && !!s.surahSlow, surahErr: isSurah && !sd && !!s.surahErr,
       loadSub: 'Teks Arab, warna tajwid, dan terjemahan. Setelah sekali dibuka, surat ini tersimpan dan bisa dibaca tanpa internet.',
       retrySurah: () => { vib(6); this.openSurah(surahN); },
+      ...(() => { const n = s.offSaved || 0, run = !!s.dlRun, full = n >= 114;
+        return { offTitle: full ? 'Seluruh Al-Quran tersimpan' : run ? 'Menyimpan Al-Quran…' : 'Baca tanpa internet', offSub: full ? '114 surat siap dibaca offline' + (s.offMB ? ' · ±' + (s.offMB < 10 ? s.offMB.toFixed(1) : Math.round(s.offMB)) + ' MB terpakai' : '') : run ? n + ' dari 114 surat · boleh tetap membaca' : n ? n + ' dari 114 surat sudah tersimpan' : 'Simpan teks Arab, tajwid, terjemah, latin & tafsir',
+          offPct: (n / 114 * 100).toFixed(1) + '%', offFull: full, offNotFull: !full, offRunCls: '', offBtn: run ? 'Jeda' : n ? 'Lanjutkan' : 'Simpan', offBtnBg: run ? '#EDEDE8' : '#0E5E4A', offBtnFg: run ? '#3B4640' : '#FFFFFF',
+          offTap: () => { vib(6); this.startDownload(); }, offSaveAll: () => { vib(6); go('quran', { qView: 'list' })(); setTimeout(() => this.startDownload(), 300); } }; })(),
+      errTitle: s.surahOnline === false ? 'Kamu sedang offline' : sInfo[0] + ' belum bisa dimuat',
+      errText: s.surahOnline === false ? sInfo[0] + ' belum tersimpan di HP ini. Begitu internet kembali, surat ini dibuka otomatis.' : 'Server Quran sedang lambat atau tidak merespons. Coba lagi sebentar.',
+      errIcon: s.surahOnline === false ? 'M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01M3 3l18 18' : 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+      offOn: (s.surahOffline || []).length > 0, offNone: !(s.surahOffline || []).length,
+      offList: (s.surahOffline || []).slice(0, 8).map((k) => ({ name: SURAH[k - 1][0], no: String(k), go: () => { vib(4); this.openSurah(k); } })),
+      offMore: (s.surahOffline || []).length > 8 ? '+' + ((s.surahOffline || []).length - 8) + ' surat lain' : '',
+      ...(() => { const pa = s.playAyat, on = isSurah && sd && pa !== null && pa !== undefined && pa !== 'all'; const L = this.seq || [], i = this.seqI || 0;
+        return { plOn: !!on, plTitle: on ? sInfo[0] + ' · ayat ' + (pa + 1) : '', plSub: on ? (L.length > 1 ? 'Ayat ' + (i + 1) + ' dari ' + L.length : 'Satu ayat') + ' · ' + (QARI.find((q) => q.id === (st.qari || 'ar.alafasy')) || QARI[0]).name : '', plPct: on && L.length ? ((i + 1) / L.length * 100) + '%' : '0%',
+          plPrevOp: on && L.length > 1 && i > 0 ? 1 : 0.35, plNextOp: on && L.length > 1 && i < L.length - 1 ? 1 : 0.35,
+          plPrev: () => { if (L.length > 1 && i > 0) { vib(4); stopAudio(); this.playSeq(L, i - 1); } }, plNext: () => { if (L.length > 1 && i < L.length - 1) { vib(4); stopAudio(); this.playSeq(L, i + 1); } },
+          plStop: () => { vib(5); stopAudio(); this.seq = null; set({ playAyat: null }); } }; })(),
+      bHintOn: !(st.coachSeen || {}).belajarHint, bHintClose: () => { vib(4); setS({ coachSeen: Object.assign({}, st.coachSeen, { belajarHint: true }) }); },
       ...(() => { const T = LOAD_TIPS, k = (s.tipIdx || 0) % T.length; return { tip: T[k], tipKey: 'tip' + (s.tipIdx || 0), nextTip: () => { vib(4); clearInterval(this.tipT); set({ tipIdx: (s.tipIdx || 0) + 1 }); }, tipDots: T.map((_, i) => ({ w: i === k ? '18px' : '5px', bg: i === k ? '#A88B55' : 'rgba(168,139,85,.3)' })) }; })(),
       skel: [{ a: '86%', b: '54%', c: '64%', op: 1 }, { a: '72%', b: '40%', c: '48%', op: .7 }, { a: '90%', b: '62%', c: '58%', op: .45 }],
       tajwidOn: st.tajwidOn, trOn: st.translationOn,
@@ -954,8 +991,8 @@ export default class Adwam extends DCLogic {
         return {
           modes: M.map((m, i) => ({ label: m[1], icon: m[2], fg: i === mi ? '#0E5E4A' : '#5B6660', go: () => { if (i === mi) return; vib(4); setS({ readMode: m[0] }); set({ mSel: null }); if (this.el) this.el.scrollTop = 0; } })),
           modeX: 'calc(' + mi + ' * 100%)', modeHint: HINT[mode],
-          mBelajar: mode === 'belajar', mMushaf: mode === 'mushaf', notMushaf: mode !== 'mushaf', toolsOn: !!s.mTools, toolsFg: s.mTools ? '#0E5E4A' : '#101814', toggleTools: () => { vib(4); set({ mTools: !s.mTools }); },
-          bookH: 'calc(var(--adwam-h, 844px) - ' + (s.mTools ? 300 : 250) + 'px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))', mHafalan: mode === 'hafalan', mTerjemah: mode === 'terjemah', showAyat: !!sd,
+          mBelajar: mode === 'belajar' && !!sd, mMushaf: mode === 'mushaf' && !!sd, notMushaf: mode !== 'mushaf', notMushafReady: mode !== 'mushaf' && !!sd, toolsOn: !!s.mTools, toolsFg: s.mTools ? '#0E5E4A' : '#101814', toggleTools: () => { vib(4); set({ mTools: !s.mTools }); },
+          bookH: 'calc(var(--adwam-h, 844px) - ' + (s.mTools ? 300 : 250) + 'px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))', mHafalan: mode === 'hafalan' && !!sd, mTerjemah: mode === 'terjemah' && !!sd, skelMushaf: mode === 'mushaf', showAyat: !!sd,
           arSmaller: () => { vib(4); setS({ arabicSize: Math.max(22, (st.arabicSize || 30) - 2) }); }, arBigger: () => { vib(4); setS({ arabicSize: Math.min(48, (st.arabicSize || 30) + 2) }); }, sizeBarOn: !!s.mTools && mode !== 'mushaf',
           hafalN, hafalPct: sd ? (hafalN / sd.ayahs.length * 100) + '%' : '0%', hfAllLabel: s.hfShow ? 'Samarkan semua' : 'Tampilkan semua', hfAll: () => { vib(4); set({ hfShow: !s.hfShow, peek: {} }); },
           hasSel: !!selA, selNo: selA ? selA.numberInSurah : '', selTr: selA ? selA.translation : '',
@@ -989,7 +1026,7 @@ export default class Adwam extends DCLogic {
             bg: s.playAyat === i ? '#EEF7F2' : '#FFFFFF',
             badge: rd ? '#0E5E4A' : '#F3F3EF', badgeFg: rd ? '#FFFFFF' : '#3B4640', badgeText: rd ? '✓' : String(a.numberInSurah), markLabel: 'Tandai ayat ' + a.numberInSurah,
             mark: () => { vib(6); this.toggleRead(a.number, !rd); setS({ quranLast: { surah: surahN, ayah: a.numberInSurah } }); if (!rd && this.pendingLesson && this.pendingLesson.data.surah.number === surahN && sd.ayahs.every((x) => x.number === a.number || readSet.has(x.number))) { completeLesson(this.pendingLesson, 100, this.pendingLesson.data.minutes); this.pendingLesson = null; } },
-            play: () => { if (s.playAyat === i) { stopAudio(); set({ playAyat: null }); return; } set({ playAyat: i }); playAudio(ayahAudio(a.number), () => { if (this.state.playAyat === i) this.setState({ playAyat: null }); }).then((au) => { if (!au) toast('Audio butuh internet'); }); },
+            play: () => { if (s.playAyat === i) { stopAudio(); set({ playAyat: null }); return; } this.seq = [{ n: a.number, idx: i }]; this.seqI = 0; set({ playAyat: i }); playAudio(ayahAudio(a.number), () => { if (this.state.playAyat === i) this.setState({ playAyat: null }); }).then((au) => { if (!au) toast('Audio butuh internet'); }); },
             zoom: () => { vib(5); set({ sheet: 'zoom', zoomI: i, zoomSize: s.zoomSize || Math.max(44, (st.arabicSize || 30) + 14) }); }, zoomLabel: 'Perbesar ayat ' + a.numberInSurah,
             toggleTafsir: () => set({ tafsir: Object.assign({}, s.tafsir, { [i]: !op }) }), tafsirLabel: op ? 'Tutup tafsir' : 'Tafsir', tafsirMax: op ? '4000px' : '0px',
             words: words.map((w, wi) => { const on = st.tajwidOn && w.r && !SILENT.has(w.code); return { t: '', segs: w.segs.map((x, si) => ({ t: x.t + (si === w.segs.length - 1 ? ' ' : ''), c: st.tajwidOn && x.r ? x.r.data.color : '#101814' })), blur: shown || wi === 0 ? '0px' : '7px', color: on ? w.r.data.color : '#101814', line: on ? w.r.data.color + '55' : 'transparent', open: () => { if (w.r) set({ sheet: 'rule', rule: w.r.id, word: w.segs.map((x) => x.t).join(''), ruleAyah: a.number, seen: Object.assign({}, s.seen, { [w.r.id]: 1 }) }); } }; }) }; }) : [];
@@ -1034,7 +1071,7 @@ export default class Adwam extends DCLogic {
         return { ...book, ...selActs, ayat, legend: rules.filter((r) => used.has(r.id)).map((r) => ({ name: r.title, color: r.data.color, open: () => set({ sheet: 'rule', rule: r.id, word: '', ruleAyah: 0, seen: Object.assign({}, s.seen, { [r.id]: 1 }) }) })) }; })(),
       finishRead: () => { if (!sd) return; sd.ayahs.forEach((a) => this.toggleRead(a.number, true)); setS({ quranLast: { surah: surahN, ayah: sInfo[2] } }); if (this.pendingLesson && this.pendingLesson.data.surah.number === surahN) { completeLesson(this.pendingLesson, 100, this.pendingLesson.data.minutes); this.pendingLesson = null; } set({ sheet: 'result' }); },
       readCount: sd ? Math.max(readCount, s.sheet === 'result' ? sInfo[2] : 0) : 0, tajwidSeen: Object.keys(s.seen).length,
-      showPlayer: isSurah && s.playAyat !== null, playerText: s.playAyat === 'all' ? 'semua ayat' : 'ayat ' + ((s.playAyat || 0) + 1), stopAyat: () => { stopAudio(); set({ playAyat: null }); },
+      showPlayer: false, playerText: s.playAyat === 'all' ? 'semua ayat' : 'ayat ' + ((s.playAyat || 0) + 1), stopAyat: () => { stopAudio(); set({ playAyat: null }); },
       sheetRule: s.sheet === 'rule', sheetResult: s.sheet === 'result', sheetCoffee: s.sheet === 'coffee', sheetLoc: s.sheet === 'loc', sheetQari: s.sheet === 'qari', sheetTarget: s.sheet === 'target',
       openQari: () => { vib(5); set({ sheet: 'qari' }); }, replayCoach: () => { vib(5); setS({ coachSeen: {} }); toast('Panduan muncul lagi di Beranda dan mushaf'); }, sheetSound: s.sheet === 'sound', openSound: () => { vib(5); set({ sheet: 'sound' }); }, soundShort: soundById(st.notifSound).name, soundNote: isNative ? 'Dipakai untuk pengingat sholat di HP ini. Ketuk putar untuk mendengar.' : 'Berlaku di aplikasi Android. Di website, bunyi notifikasi mengikuti browser.',
       sounds: SOUNDS.map((so) => { const on = so.id === soundById(st.notifSound).id, pl = s.qariPlay === 'snd:' + so.id; return { name: so.name, desc: so.desc + (so.credit ? ' · ' + so.credit : ''), bg: on ? '#F1F7F4' : '#FFFFFF', ring: on ? '#0E5E4A' : '#C9D6CF', dot: on ? '#0E5E4A' : 'transparent', playBg: pl ? '#0E5E4A' : '#F3F3EF', playFg: pl ? '#FFFFFF' : '#0E5E4A', icon: pl ? 'M7 5h4v14H7zM13 5h4v14h-4z' : so.file ? 'M8 5v14l11-7z' : 'M7 4h10v16H7zM4 8v8M20 8v8', sampleLabel: 'Contoh ' + so.name, pick: () => { vib(6); setS({ notifSound: so.id }); toast('Suara pengingat: ' + so.name); }, sample: () => { if (!so.file) { stopAudio(); set({ qariPlay: null }); if (so.vibrate) { if (navigator.vibrate) navigator.vibrate([0, 400, 200, 400]); toast('Bergetar saat waktu sholat'); } else toast('Tanpa suara dan getar'); return; } if (pl) { stopAudio(); set({ qariPlay: null }); return; } set({ qariPlay: 'snd:' + so.id }); playAudio(import.meta.env.BASE_URL + 'sounds/' + so.file, () => { if (this.state.qariPlay === 'snd:' + so.id) this.setState({ qariPlay: null }); }); } }; }), qariShort: (QARI.find((q) => q.id === (st.qari || 'ar.alafasy')) || QARI[0]).name.split(' ').slice(-1)[0],
