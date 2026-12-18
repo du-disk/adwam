@@ -203,7 +203,7 @@ export default class Adwam extends DCLogic {
   openSurah(n, ayah) {
     if (this.el) this.el.scrollTop = 0;
     const have = this.state.surahData && this.state.surahData.number === n;
-    this.setState({ tab: 'quran', qView: 'surah', surahN: n, y: 0, tafsir: {}, playAyat: null, surahErr: false, surahSlow: false, pg: 0, pgDx: 0, pgAnim: false, mSel: null, peek: {}, hfShow: false, surahData: have ? this.state.surahData : null });
+    this.setState({ tab: 'quran', qView: 'surah', surahN: n, y: 0, tafsir: {}, playAyat: null, surahErr: false, surahSlow: false, pg: 0, pgDir: 0, mSel: null, peek: {}, hfShow: false, surahData: have ? this.state.surahData : null });
     clearTimeout(this.slowT); clearInterval(this.tipT);
     if (have) this.loadTafsir(n);
     if (!have) {
@@ -220,48 +220,85 @@ export default class Adwam extends DCLogic {
     fetchTafsir(n).then((list) => { if (this.state.surahN === n) this.setState({ tafsirData: { n, list, err: false } }); })
       .catch(() => { if (this.state.surahN === n) this.setState({ tafsirData: { n, list: null, err: true } }); });
   }
-  // ---- page turning for the paged mushaf (RTL book: drag to the right turns to the next page)
-  turnPage(dir) {
-    const pg = this.state.pg || 0, total = this.pgTotal || 1, W = this.bookW || 358;
-    if (this.pgBusy || (dir > 0 && pg >= total - 1) || (dir < 0 && pg <= 0)) return;
-    this.pgBusy = true; vibrate(5);
-    this.setState({ pgAnim: true, pgDx: dir * W, mSel: null });
+  // ---- page turning for the paged mushaf (RTL book: drag to the right turns to the next page).
+  // While dragging, the page is moved directly on the DOM so it follows the finger without re-rendering.
+  pgPaint(rot, anim, after) {
+    const el = this.topPageEl, ts = this.topShadeEl, us = this.underShadeEl;
+    const tr = anim ? 'transform .42s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .42s cubic-bezier(.22,.75,.25,1)' : 'none';
+    const prog = Math.min(1, Math.abs(rot) / 180);
+    if (el) { el.style.transition = tr; el.style.transform = 'rotateY(' + rot.toFixed(1) + 'deg)'; }
+    // past 90 degrees we see the back of the sheet: plain paper instead of mirrored text
+    const bk = this.topBackEl, past = Math.abs(rot) > 90;
+    if (bk) {
+      if (anim) { const from = bk.style.opacity === '1', to = past; if (from !== to) { bk.style.transition = 'opacity 0s linear .21s'; } else bk.style.transition = 'none'; }
+      else bk.style.transition = 'none';
+      bk.style.opacity = past ? '1' : '0';
+    }
+    if (ts) { ts.style.transition = ot; ts.style.opacity = (Math.sin(Math.min(180, Math.abs(rot)) * Math.PI / 180) * 0.55).toFixed(3); }
+    if (us) { us.style.transition = ot; us.style.opacity = ((1 - prog) * 0.5).toFixed(3); }
     clearTimeout(this.pgT);
-    this.pgT = setTimeout(() => { this.pgBusy = false; this.setState({ pg: pg + dir, pgDx: 0, pgAnim: false }); }, this.reduce ? 0 : 450);
+    if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 430 : 0);
+  }
+  pgNudge(px, anim) {
+    const el = this.topPageEl; if (!el) return;
+    el.style.transition = anim ? 'transform .35s cubic-bezier(.3,1.4,.5,1)' : 'none';
+    el.style.transform = 'translateX(' + px.toFixed(1) + 'px)';
+  }
+  pgFinish(dir, commit) {
+    const pg = this.state.pg || 0;
+    this.pgPaint(dir > 0 ? (commit ? 180 : 0) : (commit ? 0 : 90), true, () => {
+      this.pgBusy = false;
+      this.setState(commit ? { pg: pg + dir, pgDir: 0, mSel: null } : { pgDir: 0 });
+    });
+  }
+  turnPage(dir) {
+    const pg = this.state.pg || 0, total = this.pgTotal || 1;
+    if (this.pgBusy) return;
+    if ((dir > 0 && pg >= total - 1) || (dir < 0 && pg <= 0)) { this.pgNudge(dir * 14, false); requestAnimationFrame(() => this.pgNudge(0, true)); return; }
+    this.pgBusy = true; vibrate(5);
+    this.setState({ pgDir: dir, mSel: null }, () => requestAnimationFrame(() => { this.pgPaint(dir > 0 ? 0 : 90, false); requestAnimationFrame(() => this.pgFinish(dir, true)); }));
   }
   pgDown(e) {
     if (this.pgBusy || (e.button !== undefined && e.button > 0)) return;
-    this.pd = { x: e.clientX, y: e.clientY, t: Date.now(), mode: null, el: e.currentTarget, id: e.pointerId };
+    const r = e.currentTarget.getBoundingClientRect();
+    this.pd = { x: e.clientX, y: e.clientY, t: Date.now(), mode: null, el: e.currentTarget, id: e.pointerId, rx: (e.clientX - r.left) / r.width };
   }
   pgMove(e) {
     const p = this.pd; if (!p) return;
     const k = this.rootEl ? this.rootEl.getBoundingClientRect().width / (this.rootEl.offsetWidth || 390) : 1;
     const dx = (e.clientX - p.x) / k, dy = (e.clientY - p.y) / k;
     if (!p.mode) {
-      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { p.mode = 'h'; try { p.el.setPointerCapture(p.id); } catch { /* ignore */ } }
-      else if (Math.abs(dy) > 10) { this.pd = null; return; }
-      else return;
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        p.mode = 'h'; try { p.el.setPointerCapture(p.id); } catch { /* ignore */ }
+        const pg = this.state.pg || 0, total = this.pgTotal || 1, dir = dx > 0 ? 1 : -1;
+        p.dir = (dir > 0 && pg < total - 1) || (dir < 0 && pg > 0) ? dir : 0; p.x0 = dx;
+        if (p.dir) this.setState({ pgDir: p.dir, mSel: null });
+      } else if (Math.abs(dy) > 10) { this.pd = null; return; } else return;
     }
-    const pg = this.state.pg || 0, total = this.pgTotal || 1;
-    const edge = (dx > 0 && pg >= total - 1) || (dx < 0 && pg <= 0);
-    p.dx = dx; this.setState({ pgDx: edge ? dx * 0.25 : dx, pgAnim: false });
+    p.dx = dx;
+    const W = this.bookW || 350;
+    if (!p.dir) { this.pgNudge(dx * 0.18, false); return; }
+    const prog = Math.max(0, Math.min(1, (dx * p.dir) / (W * 0.95)));
+    this.pgPaint(p.dir > 0 ? prog * 180 : 90 - prog * 90, false);
   }
   pgUp() {
     const p = this.pd; this.pd = null;
-    if (!p || p.mode !== 'h') return;
+    if (!p) return;
+    if (p.mode !== 'h') {
+      // a tap near the outer edges turns the page, like a book
+      if (Date.now() - p.t < 350 && (p.rx < 0.16 || p.rx > 0.9)) { this.pgDragged = true; setTimeout(() => { this.pgDragged = false; }, 60); this.turnPage(p.rx < 0.16 ? 1 : -1); }
+      return;
+    }
     this.pgDragged = true; setTimeout(() => { this.pgDragged = false; }, 60);
-    const W = this.bookW || 358, dx = p.dx || 0, v = dx / Math.max(1, Date.now() - p.t), pg = this.state.pg || 0, total = this.pgTotal || 1;
-    const dir = dx > 0 ? 1 : -1, ok = dir > 0 ? pg < total - 1 : pg > 0;
-    if (ok && (Math.abs(dx) > W * 0.28 || Math.abs(v) > 0.45)) {
-      this.pgBusy = true; vibrate(5);
-      this.setState({ pgAnim: true, pgDx: dir * W, mSel: null });
-      clearTimeout(this.pgT);
-      this.pgT = setTimeout(() => { this.pgBusy = false; this.setState({ pg: pg + dir, pgDx: 0, pgAnim: false }); }, this.reduce ? 0 : 380);
-    } else this.setState({ pgAnim: true, pgDx: 0 });
+    if (!p.dir) { this.pgNudge(0, true); return; }
+    const W = this.bookW || 350, dx = (p.dx || 0) * p.dir, v = dx / Math.max(1, Date.now() - p.t);
+    this.pgBusy = true;
+    this.pgFinish(p.dir, dx > W * 0.25 || v > 0.4);
+    if (dx > W * 0.25 || v > 0.4) vibrate(5);
   }
   followPage(idx) {
     const p = this.pageOfIdx && this.pageOfIdx[idx];
-    if (p !== undefined && p !== (this.state.pg || 0) && !this.pd && !this.pgBusy) this.setState({ pg: p, pgDx: 0, pgAnim: false });
+    if (p !== undefined && p !== (this.state.pg || 0) && !this.pd && !this.pgBusy) this.setState({ pg: p, pgDir: 0 });
   }
   playSeq(list, i) {
     if (i >= list.length) { this.setState({ playAyat: null }); return; }
@@ -536,7 +573,8 @@ export default class Adwam extends DCLogic {
       heroY: (y * 0.35).toFixed(1), heroScale: (1 + clamp(y / 400) * 0.12).toFixed(3), sunY: (y * 0.6).toFixed(1),
       hdrOpacity: isLesson ? 0 : clamp((y - (isSurah ? 140 : s.tab === 'home' ? 190 : 40)) / 70).toFixed(2), hdrY: isLesson ? -60 : (clamp((y - (isSurah ? 140 : s.tab === 'home' ? 190 : 40)) / 70) * 12 - 12).toFixed(1),
       hdrTitle: isSurah ? sInfo[0] + ' · ' + readCount + '/' + sInfo[2] + ' ayat' : s.tab === 'home' ? PRAYER_LABEL[d.next.key] + ' ' + hhmm(d.next.at) + ' · dalam ' + fmt(secs) : titles[s.tab],
-      showNav: !isLesson,
+      showNav: !isLesson && !(isSurah && (st.readMode || 'belajar') === 'mushaf'),
+      scrollPb: isSurah && (st.readMode || 'belajar') === 'mushaf' ? '20px' : '130px',
       bubbleLeft: 'calc(4px + ' + tabIdx + ' * (100% - 8px) / 4)',
       nav: tabs.map((t, ti) => ({ label: t[1], icon: icons[t[0]], go: (e) => { if (e && e.detail !== 0) return; navGo(ti); }, ...(() => { const on = s.scrubIdx !== null ? s.scrubIdx === ti : s.tab === t[0], mn = s.navMin; return { flex: on ? (mn ? '1' : '1.9') : '1', op: 1, bg: on ? 'rgba(14,94,74,.14)' : 'transparent', color: on ? '#0E5E4A' : '#4A5550', iconClass: on ? (s.navBump ? 'bA' : 'bB') : '', fill: on ? 'currentColor' : 'none', labelW: on && !mn ? '80px' : '0px', labelOp: on && !mn ? 1 : 0, dot: t[0] === 'belajar' && !on && !(d.act.lessons > 0) ? 1 : 0 }; })() })),
       streak: streak, tahap1: tahap1, sholatN: sholatN,
@@ -618,9 +656,10 @@ export default class Adwam extends DCLogic {
         const hafalN = sd ? sd.ayahs.filter((a) => (st.hafal || {})[a.number]).length : 0;
         const selA = sd && s.mSel !== null && s.mSel !== undefined ? sd.ayahs[s.mSel] : null;
         return {
-          modes: M.map((m, i) => ({ label: m[1], icon: m[2], fg: i === mi ? '#0E5E4A' : '#5B6660', go: () => { if (i === mi) return; vib(4); setS({ readMode: m[0] }); set({ mSel: null }); if (m[0] === 'mushaf') setTimeout(() => { if (this.bookEl && this.el) this.el.scrollTo({ top: this.bookEl.offsetTop - 64, behavior: this.reduce ? 'auto' : 'smooth' }); }, 80); } })),
+          modes: M.map((m, i) => ({ label: m[1], icon: m[2], fg: i === mi ? '#0E5E4A' : '#5B6660', go: () => { if (i === mi) return; vib(4); setS({ readMode: m[0] }); set({ mSel: null }); if (this.el) this.el.scrollTop = 0; } })),
           modeX: 'calc(' + mi + ' * 100%)', modeHint: HINT[mode],
-          mBelajar: mode === 'belajar', mMushaf: mode === 'mushaf', mHafalan: mode === 'hafalan', mTerjemah: mode === 'terjemah', showAyat: !!sd,
+          mBelajar: mode === 'belajar', mMushaf: mode === 'mushaf', notMushaf: mode !== 'mushaf', toolsOn: !!s.mTools, toolsFg: s.mTools ? '#0E5E4A' : '#101814', toggleTools: () => { vib(4); set({ mTools: !s.mTools }); },
+          bookH: 'calc(var(--adwam-h, 844px) - ' + (s.mTools ? 300 : 250) + 'px)', mHafalan: mode === 'hafalan', mTerjemah: mode === 'terjemah', showAyat: !!sd,
           arSmaller: () => { vib(4); setS({ arabicSize: Math.max(22, (st.arabicSize || 30) - 2) }); }, arBigger: () => { vib(4); setS({ arabicSize: Math.min(44, (st.arabicSize || 30) + 2) }); },
           hafalN, hafalPct: sd ? (hafalN / sd.ayahs.length * 100) + '%' : '0%', hfAllLabel: s.hfShow ? 'Samarkan semua' : 'Tampilkan semua', hfAll: () => { vib(4); set({ hfShow: !s.hfShow, peek: {} }); },
           hasSel: !!selA, selNo: selA ? selA.numberInSurah : '', selTr: selA ? selA.translation : '',
@@ -654,7 +693,7 @@ export default class Adwam extends DCLogic {
             words: words.map((w, wi) => { const on = st.tajwidOn && w.r && !SILENT.has(w.code); return { t: '', segs: w.segs.map((x) => ({ t: x.t, c: st.tajwidOn && x.r ? x.r.data.color : '#101814' })), blur: shown || wi === 0 ? '0px' : '7px', color: on ? w.r.data.color : '#101814', line: on ? w.r.data.color + '55' : 'transparent', open: () => { if (w.r) set({ sheet: 'rule', rule: w.r.id, word: w.segs.map((x) => x.t).join(''), ruleAyah: a.number, seen: Object.assign({}, s.seen, { [w.r.id]: 1 }) }); } }; }) }; }) : [];
         // ---- paged mushaf: group ayat by their Madinah mushaf page, plus a closing page
         const book = (() => {
-          if (!sd) return { pgTop: [], pgUnder: [] };
+          if (!sd) return { pgTop: [], pgUnder: [], pgHead: '' };
           const groups = []; this.pageOfIdx = {};
           sd.ayahs.forEach((a, i) => { const g = groups[groups.length - 1]; if (!g || g.page !== a.page) groups.push({ page: a.page, idx: [] }); groups[groups.length - 1].idx.push(i); this.pageOfIdx[i] = groups.length - 1; });
           const total = groups.length + 1, H = this.bookH || 560, base = st.arabicSize || 30;
@@ -665,24 +704,20 @@ export default class Adwam extends DCLogic {
             if (k === groups.length) return { key: 'end', isEnd: true, isPage: false, first: false, ayat: [], pageNo: '', juz: '', font: base + 'px', endTitle: 'Selesai ' + sInfo[0], nextLabel: nx ? 'Lanjut ke ' + SURAH[nx - 1][0] : 'Kembali ke daftar surat', goNext: () => { if (nx) this.openSurah(nx, 1); else go('quran', { qView: 'list' })(); } };
             const g = groups[k], items = g.idx.map((i) => ayat[i]);
             const chars = g.idx.reduce((n, i) => n + sd.ayahs[i].arabic.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g, '').length + 3, 0) + (k === 0 ? 40 : 0);
-            const fit = Math.floor(Math.sqrt(((H - 120) * 300) / (0.9 * Math.max(chars, 1))));
-            const first = k === 0;
-            return { key: 'p' + g.page, isEnd: false, isPage: true, first, bism: first && surahN !== 1 && surahN !== 9, ayat: items, pageNo: String(g.page).replace(/[0-9]/g, (dg) => '٠١٢٣٤٥٦٧٨٩'[dg]), juz: 'Juz ' + sd.ayahs[g.idx[0]].juz, font: Math.max(18, Math.min(base, fit)) + 'px' };
+            const fit = Math.floor(Math.sqrt(((H - 110) * 290) / (0.95 * Math.max(chars, 1))));
+            return { key: 'p' + g.page, isEnd: false, isPage: true, first: k === 0, bism: k === 0 && surahN !== 1 && surahN !== 9, ayat: items, pageNo: String(g.page).replace(/[0-9]/g, (dg) => '٠١٢٣٤٥٦٧٨٩'[dg]), juz: 'Juz ' + sd.ayahs[g.idx[0]].juz, font: Math.max(18, Math.min(base, fit)) + 'px' };
           };
-          const pg = Math.min(s.pg || 0, total - 1), dx = s.pgDx || 0, W = this.bookW || 358;
-          let top, under, rot, prog;
-          if (dx > 0 && pg < total - 1) { prog = Math.min(1, dx / W); top = mk(pg); under = mk(pg + 1); rot = prog * 180; }
-          else if (dx < 0 && pg > 0) { prog = Math.min(1, -dx / W); top = mk(pg - 1); under = mk(pg); rot = 180 - prog * 180; }
-          else { prog = 0; top = mk(pg); under = null; rot = Math.max(-14, Math.min(14, dx / 6)); }
+          const pg = Math.min(s.pg || 0, total - 1), dir = s.pgDir || 0;
+          const top = dir < 0 ? mk(pg - 1) : mk(pg), under = dir > 0 ? mk(pg + 1) : dir < 0 ? mk(pg) : null;
           const cur = groups[Math.min(pg, groups.length - 1)];
           return {
-            pgTop: top ? [top] : [], pgUnder: under ? [under] : [],
-            pgRot: rot.toFixed(1), pgTrans: s.pgAnim ? 'transform .45s cubic-bezier(.25,.8,.3,1)' : 'none',
-            pgTopShade: (Math.sin(rot * Math.PI / 180) * 0.28).toFixed(3), pgUnderShade: ((1 - prog) * 0.22 * (under ? 1 : 0)).toFixed(3),
-            pgLabel: pg >= groups.length ? 'Akhir surat' : 'Hal. ' + cur.page + ' · ' + (pg + 1) + '/' + groups.length,
-            pgCanNext: pg < total - 1, pgCanPrev: pg > 0, pgNextOp: pg < total - 1 ? 1 : 0.35, pgPrevOp: pg > 0 ? 1 : 0.35,
+            pgTop: top ? [top] : [], pgUnder: under ? [under] : [], pgTopKey: 'top-' + (top ? top.key : '') + '-' + dir, pgRot: dir < 0 ? 90 : 0,
+            pgHead: pg >= groups.length ? 'Akhir surat' : 'Juz ' + sd.ayahs[cur.idx[0]].juz + ' · Halaman ' + cur.page,
+            pgLabel: pg >= groups.length ? 'Akhir surat' : 'Halaman ' + (pg + 1) + ' dari ' + groups.length, pgPct: Math.round((pg + 1) / total * 100) + '%',
+            pgNextOp: pg < total - 1 ? 1 : 0.35, pgPrevOp: pg > 0 ? 1 : 0.35,
             pgNext: () => this.turnPage(1), pgPrev: () => this.turnPage(-1),
             setBook: (el) => { if (el) { this.bookEl = el; this.bookH = el.clientHeight || this.bookH; this.bookW = el.clientWidth || this.bookW; } },
+            setTopPage: (el) => { this.topPageEl = el; }, setTopShade: (el) => { this.topShadeEl = el; }, setTopBack: (el) => { this.topBackEl = el; }, pgBackOp: 0, setUnderShade: (el) => { this.underShadeEl = el; },
             pgDown: (e) => this.pgDown(e), pgMove: (e) => this.pgMove(e), pgUp: (e) => this.pgUp(e), pgCancel: () => this.pgUp(null),
           };
         })();

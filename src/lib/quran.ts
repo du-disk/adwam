@@ -81,12 +81,12 @@ export async function fetchSurah(n: number): Promise<SurahText> {
 
 /** Reciters available per ayah on the Islamic Network CDN (same source as alquran.cloud). */
 export const QARI = [
-  { id: 'ar.alafasy', name: 'Misyari Rasyid Al-Afasy' },
-  { id: 'ar.abdurrahmaansudais', name: 'Abdurrahman As-Sudais' },
-  { id: 'ar.saoodshuraym', name: "Su'ud Asy-Syuraim" },
-  { id: 'ar.mahermuaiqly', name: 'Maher Al-Muaiqly' },
-  { id: 'ar.husary', name: 'Mahmud Khalil Al-Husary' },
-  { id: 'ar.minshawi', name: 'Muhammad Shiddiq Al-Minsyawi' },
+  { id: 'ar.alafasy', name: 'Syekh Misyari Rasyid Al-Afasy' },
+  { id: 'ar.abdurrahmaansudais', name: 'Syekh Abdurrahman As-Sudais' },
+  { id: 'ar.saoodshuraym', name: "Syekh Su'ud Asy-Syuraim" },
+  { id: 'ar.mahermuaiqly', name: 'Syekh Maher Al-Muaiqly' },
+  { id: 'ar.husary', name: 'Syekh Mahmud Khalil Al-Husary' },
+  { id: 'ar.minshawi', name: 'Syekh Muhammad Shiddiq Al-Minsyawi' },
 ] as const
 
 /** Audio URLs for one ayah, best bitrate first (not every reciter has every bitrate). */
