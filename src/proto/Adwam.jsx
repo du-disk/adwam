@@ -228,7 +228,7 @@ export default class Adwam extends DCLogic {
   pgPaint(rot, anim, after) {
     if (!this.reduce && this.curlBuild()) return this.curlPaint(rot, anim, after);
     const el = this.topPageEl, ts = this.topShadeEl, us = this.underShadeEl;
-    const tr = anim ? 'transform .34s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .34s cubic-bezier(.22,.75,.25,1)' : 'none';
+    const tr = anim ? 'transform .55s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .55s cubic-bezier(.22,.75,.25,1)' : 'none';
     const prog = Math.min(1, Math.abs(rot) / 180);
     if (el) { el.style.transition = tr; el.style.transform = 'rotateY(' + rot.toFixed(1) + 'deg)'; }
     // past 90 degrees we see the back of the sheet: plain paper instead of mirrored text
@@ -241,7 +241,7 @@ export default class Adwam extends DCLogic {
     if (ts) { ts.style.transition = ot; ts.style.opacity = (Math.sin(Math.min(180, Math.abs(rot)) * Math.PI / 180) * 0.55).toFixed(3); }
     if (us) { us.style.transition = ot; us.style.opacity = ((1 - prog) * 0.5).toFixed(3); }
     clearTimeout(this.pgT);
-    if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 350 : 0);
+    if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 560 : 0);
   }
   // ---- paper curl: the turning page is cut into vertical strips chained from the spine (right)
   // to the free edge (left). Each strip bends a little more than the one before, so the sheet
@@ -314,7 +314,7 @@ export default class Adwam extends DCLogic {
     cancelAnimationFrame(this.curlRaf); clearTimeout(this.pgT);
     const done = () => { if (after) after(); };
     if (!anim || c.rot === null) { this.curlSet(rot); if (!anim) { if (after) this.pgT = setTimeout(done, 0); return; } }
-    const from = c.rot, t0 = performance.now(), D = 340;
+    const from = c.rot, t0 = performance.now(), D = 550;
     const ease = (x) => 1 - Math.pow(1 - x, 3);
     const step = (now) => {
       const x = Math.min(1, (now - t0) / D);
