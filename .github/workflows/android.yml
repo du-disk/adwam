@@ -30,18 +30,13 @@ jobs:
 
       - run: npm ci
 
-      - name: Adzan sound (optional, native-assets/adzan.mp3)
-        run: |
-          if [ -f native-assets/adzan.mp3 ]; then
-            mkdir -p android/app/src/main/res/raw
-            cp native-assets/adzan.mp3 android/app/src/main/res/raw/adzan.mp3
-            echo "VITE_ADZAN_SOUND=1" >> "$GITHUB_ENV"
-          fi
-
       - name: Build web app
         run: npx tsc -b && npx vite build --mode native
 
       - run: npx cap sync android
+
+      - name: Reminder sounds into the app
+        run: node scripts/native-sounds.mjs
 
       - name: Signing key (optional secrets)
         env:

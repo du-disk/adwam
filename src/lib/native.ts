@@ -7,6 +7,7 @@ import { useSettings } from '../state/settings'
 import { PRAYER_LABEL, WAJIB, prayerTimes } from './prayer'
 import { supabase } from './supabase'
 import { sha256Hex } from './googleWeb'
+import { soundById, type NotifSound } from '../content/sounds'
 
 /** True inside the Android / iOS app (Capacitor), false on the web. */
 export const isNative = Capacitor.isNativePlatform()
@@ -15,37 +16,44 @@ export const platform = Capacitor.getPlatform()
 /** Deep link the Google sign-in page sends the user back to. Add it to Supabase Auth > URL Configuration. */
 export const AUTH_REDIRECT = 'com.adwam.app://login'
 
-/** Set by the build when an adzan recording was bundled (android res/raw/adzan.mp3, iOS adzan.caf). */
-const HAS_ADZAN = !!import.meta.env.VITE_ADZAN_SOUND
-
 /**
  * iOS keeps at most 64 pending local notifications per app, so it gets fewer days.
  * Android has no such limit; 30 days keeps adzan working even if the app is not opened for weeks.
  */
 const DAYS = platform === 'ios' ? 10 : 30
 
-const ADZAN_CHANNEL = HAS_ADZAN ? 'adzan-v1' : 'sholat-v1'
-const NGAJI_CHANNEL = 'ngaji-v1'
+const NGAJI_CHANNEL = 'ngaji-v2'
 
 const hhmm = (d: Date) => d.toTimeString().slice(0, 5)
 
-async function ensureChannels() {
+/** Android ties the sound to the channel and a channel's sound can't change: one channel per sound. */
+const prayerChannel = (s: NotifSound, subuh = false) => `sholat-${s.id}${subuh && s.subuhFile ? '-subuh' : ''}-v2`
+
+async function ensureChannels(sound: NotifSound) {
   if (platform !== 'android') return
-  await LocalNotifications.createChannel({
-    id: ADZAN_CHANNEL,
-    name: HAS_ADZAN ? 'Adzan' : 'Waktu sholat',
-    description: 'Pengingat masuk waktu sholat wajib',
-    importance: 5,
-    visibility: 1,
-    vibration: true,
-    ...(HAS_ADZAN ? { sound: 'adzan.mp3' } : {}),
-  })
+  const want = new Set([prayerChannel(sound), prayerChannel(sound, true), NGAJI_CHANNEL])
+  const { channels } = await LocalNotifications.listChannels()
+  for (const c of channels) if (/^(sholat|adzan|ngaji)-/.test(c.id) && !want.has(c.id)) await LocalNotifications.deleteChannel({ id: c.id })
+  for (const subuh of sound.subuhFile ? [false, true] : [false]) {
+    const file = subuh ? sound.subuhFile : sound.file
+    await LocalNotifications.createChannel({
+      id: prayerChannel(sound, subuh),
+      name: 'Waktu sholat' + (subuh ? ' Subuh' : '') + ' (' + sound.name + ')',
+      description: 'Pengingat masuk waktu sholat wajib',
+      importance: sound.id === 'senyap' ? 3 : 5,
+      visibility: 1,
+      vibration: sound.vibrate,
+      ...(file ? { sound: file } : {}),
+    })
+  }
   await LocalNotifications.createChannel({
     id: NGAJI_CHANNEL,
     name: 'Pengingat ngaji',
     description: 'Pengingat pelajaran harian',
     importance: 4,
     visibility: 1,
+    vibration: true,
+    sound: 'nada_lembut.wav',
   })
 }
 
@@ -53,7 +61,7 @@ async function ensureChannels() {
 export function buildSchedule(now = new Date(), days = DAYS, exact = true): LocalNotificationSchema[] {
   const s = useSettings.getState()
   const out: LocalNotificationSchema[] = []
-  const sound = HAS_ADZAN ? (platform === 'ios' ? 'adzan.caf' : 'adzan.mp3') : undefined
+  const snd = soundById(s.notifSound)
   for (let d = 0; d < days; d++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12)
     const t = prayerTimes(s.place, day)
@@ -63,8 +71,9 @@ export function buildSchedule(now = new Date(), days = DAYS, exact = true): Loca
         id: 100000 + d * 10 + i,
         title: 'Waktunya sholat ' + PRAYER_LABEL[k],
         body: PRAYER_LABEL[k] + ' ' + hhmm(t[k]) + ' · ' + s.place.name,
-        channelId: ADZAN_CHANNEL,
-        sound,
+        channelId: prayerChannel(snd, k === 'subuh'),
+        // iOS plays the bundled file named here (Android uses the channel's sound)
+        sound: platform === 'ios' ? ((k === 'subuh' && snd.subuhFile) || snd.file) : undefined,
         schedule: { at: t[k], allowWhileIdle: true },
         isExactNotification: exact,
         interruptionLevel: 'timeSensitive',
@@ -97,7 +106,7 @@ export async function scheduleReminders(ask = false): Promise<'ok' | 'denied'> {
   let perm = await LocalNotifications.checkPermissions()
   if (perm.display !== 'granted' && ask) perm = await LocalNotifications.requestPermissions()
   if (perm.display !== 'granted') return 'denied'
-  await ensureChannels()
+  await ensureChannels(soundById(useSettings.getState().notifSound))
   let exact = true
   if (platform === 'android') {
     const ex = await LocalNotifications.checkExactNotificationSetting().catch(() => ({ exact_alarm: 'granted' }))
@@ -174,7 +183,7 @@ export function startNative() {
   let last = ''
   const key = () => {
     const s = useSettings.getState()
-    return JSON.stringify([s.notify, s.place, s.ngajiTime])
+    return JSON.stringify([s.notify, s.place, s.ngajiTime, s.notifSound])
   }
   last = key()
   useSettings.subscribe(() => {

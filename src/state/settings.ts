@@ -1,3 +1,4 @@
+import { DEFAULT_SOUND } from '../content/sounds'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { DEFAULT_PLACE, type Place, type WajibKey } from '../lib/prayer'
@@ -29,6 +30,8 @@ export interface Settings {
   quranLast: { surah: number; ayah: number } | null
   khatamTargetDays: number
   qari: string
+  /** reminder sound id from content/sounds.ts */
+  notifSound: string
   readMode: 'belajar' | 'mushaf' | 'hafalan' | 'terjemah'
   hafal: Record<number, 1>
   bookmarks: { s: number; a: number; t: number }[] // saved ayat, newest first // global ayah numbers marked as memorised
@@ -60,6 +63,7 @@ export const useSettings = create<Settings>()(
       quranLast: null,
       khatamTargetDays: 0,
       qari: 'ar.alafasy',
+      notifSound: DEFAULT_SOUND,
       readMode: 'belajar',
       hafal: {},
       bookmarks: [],
