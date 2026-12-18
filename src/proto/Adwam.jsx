@@ -9,7 +9,7 @@ import { db, save, softDelete, uid, today } from '../lib/db'
 import { bumpActivity } from '../lib/hooks'
 import { completeLesson, nextLesson, tahapUnlocked } from '../lib/learn'
 import { WAJIB, PRAYER_LABEL, hhmm, qiblaDirection } from '../lib/prayer'
-import { BASMALAH, fetchSurah, fetchTafsir, TAFSIR_SOURCE, fetchSurahNames, ayahAudio, QARI, globalAyah, juzOf, JUZ_START } from '../lib/quran'
+import { BASMALAH, fetchSurah, fetchTafsir, fetchKemenagText, TAFSIR_SOURCE, fetchSurahNames, ayahAudio, QARI, globalAyah, juzOf, JUZ_START } from '../lib/quran'
 import { SURAH, TOTAL_AYAT } from '../lib/surahs'
 import { parseTajweed } from '../lib/tajweed'
 import { ANIMALS, rupiahShort } from '../lib/habits'
@@ -248,8 +248,13 @@ export default class Adwam extends DCLogic {
       this.slowT = setTimeout(() => { if (this.state.surahN === n && !this.state.surahData) this.setState({ surahSlow: true }); }, 160);
       this.tipT = setInterval(() => { if (this.state.surahData || this.state.surahErr) { clearInterval(this.tipT); return; } this.setState({ tipIdx: (this.state.tipIdx || 0) + 1 }); }, 3200);
     }
+    this.loadKemText(n);
     fetchSurah(n).then((data) => { clearTimeout(this.slowT); clearInterval(this.tipT); if (this.state.surahN === n) { const pages = []; data.ayahs.forEach((a) => { if (pages[pages.length - 1] !== a.page) pages.push(a.page); }); const ta = ayah ? data.ayahs[Math.min(ayah, data.ayahs.length) - 1] : null; this.setState({ surahData: data, surahSlow: false, pg: ta ? Math.max(0, pages.indexOf(ta.page)) : 0 }); this.loadTafsir(n); const nx = n < 114 ? n + 1 : 0; if (nx) setTimeout(() => fetchSurah(nx).catch(() => {}), 1500); } if (ayah && ayah > 1) setTimeout(() => { const el = this.rootEl && this.rootEl.querySelector('[data-ayah="' + ayah + '"]'); if (el && this.el) this.el.scrollTop = el.offsetTop - 120; }, 120); })
       .catch(() => { clearTimeout(this.slowT); clearInterval(this.tipT); if (this.state.surahN === n) this.setState({ surahErr: true, surahSlow: false }); });
+  }
+  loadKemText(n) {
+    if (this.state.kemText && this.state.kemText.n === n) return;
+    fetchKemenagText(n).then((list) => { if (this.state.surahN === n) this.setState({ kemText: { n, list } }); }).catch(() => {});
   }
   loadTafsir(n) {
     if (this.state.tafsirData && this.state.tafsirData.n === n && this.state.tafsirData.list) return;
@@ -936,7 +941,7 @@ export default class Adwam extends DCLogic {
       ...(() => { const T = LOAD_TIPS, k = (s.tipIdx || 0) % T.length; return { tip: T[k], tipKey: 'tip' + (s.tipIdx || 0), nextTip: () => { vib(4); clearInterval(this.tipT); set({ tipIdx: (s.tipIdx || 0) + 1 }); }, tipDots: T.map((_, i) => ({ w: i === k ? '18px' : '5px', bg: i === k ? '#A88B55' : 'rgba(168,139,85,.3)' })) }; })(),
       skel: [{ a: '86%', b: '54%', c: '64%', op: 1 }, { a: '72%', b: '40%', c: '48%', op: .7 }, { a: '90%', b: '62%', c: '58%', op: .45 }],
       tajwidOn: st.tajwidOn, trOn: st.translationOn,
-      toggleTajwid: () => setS({ tajwidOn: !st.tajwidOn }), toggleTr: () => setS({ translationOn: !st.translationOn }),
+      toggleTajwid: () => { setS({ tajwidOn: !st.tajwidOn }); if (!st.tajwidOn && st.mushafStyle !== 'madinah') toast((st.readMode || 'belajar') === 'belajar' ? 'Warna tajwid memakai teks gaya Madinah' : 'Warna tajwid hanya di mode Belajar untuk gaya Indonesia'); }, toggleTr: () => setS({ translationOn: !st.translationOn }),
       tajwidBg: st.tajwidOn ? '#0E5E4A' : '#EDEDE8', tajwidFg: st.tajwidOn ? '#FFFFFF' : '#3B4640', trBg: st.translationOn ? '#0E5E4A' : '#EDEDE8', trFg: st.translationOn ? '#FFFFFF' : '#3B4640',
       playAll: () => { if (!sd) return; if (s.playAyat !== null) { stopAudio(); set({ playAyat: null }); return; } const list = sd.ayahs.map((a, i) => ({ n: a.number, idx: i })); this.setState({ playAyat: 'all' }); this.playSeq(list, 0); },
       readerAr: (st.arabicSize || 30) + 'px', readerArSm: Math.max(20, (st.arabicSize || 30) - 6) + 'px', pinchStart: (e) => this.pinchStart(e), pinchMove: (e) => this.pinchMove(e), pinchEnd: (e) => this.pinchEnd(e),
@@ -960,16 +965,19 @@ export default class Adwam extends DCLogic {
         };
       })(),
       ...(() => {
+        const kemList = s.kemText && sd && s.kemText.n === sd.number ? s.kemText.list : null, kemOn = !!kemList && st.mushafStyle !== 'madinah', useKem = kemOn && !((st.readMode || 'belajar') === 'belajar' && st.tajwidOn);
         const used = new Set(); const ayat = sd ? sd.ayahs.map((a, i) => {
           const rd = readSet.has(a.number), op = !!s.tafsir[i], tf = item('tafsir.' + surahN + '.' + a.numberInSurah);
           const tk = s.tafsirData && s.tafsirData.n === surahN ? s.tafsirData : null;
           const tKem = tk && tk.list ? tk.list[i] : '', tText = tf ? tf.body || tf.translation : tKem || (tk && tk.err ? 'Tafsir belum bisa dimuat. Periksa internet lalu buka lagi.' : 'Memuat tafsir…');
           const hf = !!(st.hafal || {})[a.number], shown = s.hfShow || !!(s.peek || {})[i], playing = s.playAyat === i, sel = s.mSel === i;
           const words = []; let wcur = null;
-          parseTajweed(a.tajweed).forEach((sg) => { const parts = sg.text.split(' '); parts.forEach((p, k) => { if (k > 0) { if (wcur) words.push(wcur); wcur = null; } if (!p) return; if (!wcur) wcur = { segs: [], r: null }; const r = sg.code && ruleByCode[sg.code]; if (r) { used.add(r.id); if (!SILENT.has(sg.code) && (!wcur.r || SILENT.has(wcur.code))) { wcur.r = r; wcur.code = sg.code; } else if (!wcur.r) { wcur.r = r; wcur.code = sg.code; } } wcur.segs.push({ t: p, r }); }); });
+          const kemAr = kemOn ? kemList[i] : '';
+          if (useKem && kemAr) kemAr.split(' ').forEach((p) => { if (p) words.push({ segs: [{ t: p, r: null }], r: null }); });
+          else parseTajweed(a.tajweed).forEach((sg) => { const parts = sg.text.split(' '); parts.forEach((p, k) => { if (k > 0) { if (wcur) words.push(wcur); wcur = null; } if (!p) return; if (!wcur) wcur = { segs: [], r: null }; const r = sg.code && ruleByCode[sg.code]; if (r) { used.add(r.id); if (!SILENT.has(sg.code) && (!wcur.r || SILENT.has(wcur.code))) { wcur.r = r; wcur.code = sg.code; } else if (!wcur.r) { wcur.r = r; wcur.code = sg.code; } } wcur.segs.push({ t: p, r }); }); });
           if (wcur) words.push(wcur);
           return { no: a.numberInSurah, id: a.translation, lat: a.latin, tafsir: tText, tafsirSrc: tf ? 'Telah diperiksa ustadz' : TAFSIR_SOURCE + ' · belum dicek ustadz',
-            noAr: String(a.numberInSurah).replace(/[0-9]/g, (dg) => '٠١٢٣٤٥٦٧٨٩'[dg]), arPlain: a.arabic,
+            noAr: String(a.numberInSurah).replace(/[0-9]/g, (dg) => '٠١٢٣٤٥٦٧٨٩'[dg]), arPlain: kemAr || a.arabic,
             mbg: playing ? 'rgba(127,224,180,.38)' : sel ? 'rgba(184,151,90,.24)' : 'transparent',
             select: () => { if (this.pgDragged) return; vib(4); set({ mSel: sel ? null : i }); },
             ...(() => { const bms = st.bookmarks || [], on = bms.some((b) => b.s === surahN && b.a === a.numberInSurah); return { bm: on, bmBg: on ? '#FBF1DC' : '#F3F3EF', bmFg: on ? '#A87A1E' : '#5B6660', bmFill: on ? 'currentColor' : 'none', bmLabel: on ? 'Hapus simpanan ayat ' + a.numberInSurah : 'Simpan ayat ' + a.numberInSurah, bmText: on ? 'Tersimpan' : 'Simpan', bmCls: on ? 'pop' : '',
@@ -1288,7 +1296,13 @@ export default class Adwam extends DCLogic {
             };
           })(),
           badgeText: got + ' dari ' + B.length + ' terbuka', badgeCls: s.bumpKey ? 'tA' : 'tB',
-          mushafX: st.mushafStyle === 'madinah' ? '100%' : '0%', mushafId: () => setS({ mushafStyle: 'indonesia' }), mushafMd: () => setS({ mushafStyle: 'madinah' }),
+          ...(() => { const md = st.mushafStyle === 'madinah'; const C = (on) => ({ bd: on ? '#2F6F5A' : '#E2E5E0', bg: on ? '#F1F7F4' : '#FFFFFF', chk: on ? 1 : 0, cls: on ? 'pop' : '' });
+            const id = C(!md), mm = C(md);
+            return { msIdBd: id.bd, msIdBg: id.bg, msIdChk: id.chk, msIdCls: id.cls, msMdBd: mm.bd, msMdBg: mm.bg, msMdChk: mm.chk, msMdCls: mm.cls,
+              pvAr: md ? 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ' : 'اَللّٰهُ لَآ اِلٰهَ اِلَّا هُوَۚ اَلْحَيُّ الْقَيُّوْمُ',
+              pvStyle: md ? 'Madinah' : 'Indonesia',
+              msDiffs: [['Alif di awal kata', 'اَللّٰهُ', 'ٱللَّهُ'], ['Hamzah di bawah alif', 'اِلٰهَ', 'إِلَٰهَ'], ['Sukun di huruf panjang', 'الْقَيُّوْمُ', 'ٱلْقَيُّومُ']].map((x) => ({ label: x[0], id: x[1], md: x[2], idFg: md ? '#8E9590' : '#1F4F40', mdFg: md ? '#1F4F40' : '#8E9590', idBg: md ? 'transparent' : '#EAF3EE', mdBg: md ? '#EAF3EE' : 'transparent' })) }; })(),
+          mushafX: st.mushafStyle === 'madinah' ? '100%' : '0%', mushafId: () => { if (st.mushafStyle === 'madinah') { vib(5); setS({ mushafStyle: 'indonesia' }); toast('Mushaf: Indonesia (Kemenag)'); } }, mushafMd: () => { if (st.mushafStyle !== 'madinah') { vib(5); setS({ mushafStyle: 'madinah' }); toast('Mushaf: Madinah'); } },
           arSize: st.arabicSize, arSizePx: st.arabicSize + 'px', onArSize: (e) => setS({ arabicSize: Number(e.target.value) }),
           arSizeName: st.arabicSize <= 26 ? 'Kecil' : st.arabicSize <= 32 ? 'Sedang' : st.arabicSize <= 40 ? 'Besar' : 'Sangat besar',
           arDec: () => { vib(4); setS({ arabicSize: Math.max(22, st.arabicSize - 2) }); }, arInc: () => { vib(4); setS({ arabicSize: Math.min(48, st.arabicSize + 2) }); },

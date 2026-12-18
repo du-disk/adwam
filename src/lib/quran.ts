@@ -141,24 +141,52 @@ const TAFSIR_URLS = [
 ]
 export const TAFSIR_SOURCE = 'Tafsir Kemenag RI'
 
-export async function fetchTafsir(n: number): Promise<string[]> {
-  const key = 'tafsir-kemenag:' + n
-  const cached = await getMeta<string[] | null>(key, null)
-  if (cached?.length) return cached
+type KemenagJson = Record<string, { text?: Record<string, string>; tafsir?: { id?: { kemenag?: { text?: Record<string, string> } } } }>
+
+async function fetchKemenagJson(n: number): Promise<KemenagJson> {
   let lastErr: unknown = null
   for (const url of TAFSIR_URLS) {
     try {
       const res = await fetch(url(n))
-      if (!res.ok) throw new Error('tafsir ' + res.status)
-      const json = (await res.json()) as Record<string, { tafsir?: { id?: { kemenag?: { text?: Record<string, string> } } } }>
-      const text = json[String(n)]?.tafsir?.id?.kemenag?.text ?? {}
-      const list = Array.from({ length: SURAH[n - 1][2] }, (_, i) => (text[String(i + 1)] ?? '').trim())
-      if (!list.some(Boolean)) throw new Error('tafsir empty')
-      await setMeta(key, list)
-      return list
+      if (!res.ok) throw new Error('kemenag ' + res.status)
+      return (await res.json()) as KemenagJson
     } catch (e) {
       lastErr = e
     }
   }
   throw lastErr
+}
+
+function listOf(n: number, rec: Record<string, string> | undefined): string[] {
+  return Array.from({ length: SURAH[n - 1][2] }, (_, i) => (rec?.[String(i + 1)] ?? '').trim())
+}
+
+/** Cache both the Kemenag Arabic text and the tafsir from one download. */
+async function loadKemenag(n: number): Promise<{ text: string[]; tafsir: string[] }> {
+  const json = await fetchKemenagJson(n)
+  const s = json[String(n)]
+  const text = listOf(n, s?.text), tafsir = listOf(n, s?.tafsir?.id?.kemenag?.text)
+  if (text.some(Boolean)) await setMeta('teks-kemenag:' + n, text)
+  if (tafsir.some(Boolean)) await setMeta('tafsir-kemenag:' + n, tafsir)
+  return { text, tafsir }
+}
+
+export async function fetchTafsir(n: number): Promise<string[]> {
+  const cached = await getMeta<string[] | null>('tafsir-kemenag:' + n, null)
+  if (cached?.length) return cached
+  const { tafsir } = await loadKemenag(n)
+  if (!tafsir.some(Boolean)) throw new Error('tafsir empty')
+  return tafsir
+}
+
+/**
+ * Arabic text in the Indonesian standard mushaf style (Mushaf Standar Indonesia, Kemenag RI),
+ * from the same open data set. Used when the user picks "Indonesia (Kemenag)".
+ */
+export async function fetchKemenagText(n: number): Promise<string[]> {
+  const cached = await getMeta<string[] | null>('teks-kemenag:' + n, null)
+  if (cached?.length) return cached
+  const { text } = await loadKemenag(n)
+  if (!text.some(Boolean)) throw new Error('teks kosong')
+  return text
 }
