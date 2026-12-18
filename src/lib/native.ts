@@ -128,20 +128,33 @@ const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as string
 
 let socialReady: Promise<void> | null = null
 
+async function nativePicker() {
+  socialReady ??= SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true } })
+  await socialReady
+  // Google puts the hashed nonce in the ID token; Supabase checks it against the raw one.
+  const raw = crypto.randomUUID()
+  const res = await SocialLogin.login({ provider: 'google', options: { nonce: await sha256Hex(raw) } })
+  const r = res.result
+  const idToken = r.responseType === 'online' ? r.idToken : null
+  if (!idToken) throw new Error('Google tidak mengirim token')
+  const { error } = await supabase!.auth.signInWithIdToken({ provider: 'google', token: idToken, nonce: raw })
+  if (error) throw error
+}
+
 /** Google sign-in inside the app. */
 export async function nativeGoogleSignIn() {
   if (platform === 'android' && GOOGLE_WEB_CLIENT_ID) {
-    socialReady ??= SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true } })
-    await socialReady
-    // Google puts the hashed nonce in the ID token; Supabase checks it against the raw one.
-    const raw = crypto.randomUUID()
-    const res = await SocialLogin.login({ provider: 'google', options: { nonce: await sha256Hex(raw) } })
-    const r = res.result
-    const idToken = r.responseType === 'online' ? r.idToken : null
-    if (!idToken) throw new Error('Google tidak mengirim token')
-    const { error } = await supabase!.auth.signInWithIdToken({ provider: 'google', token: idToken, nonce: raw })
-    if (error) throw error
-    return
+    try {
+      await nativePicker()
+      return
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? e)
+      // The user closed the picker: stay on the welcome screen.
+      if (/cancel/i.test(msg)) throw new Error('Login dibatalkan')
+      // Picker not set up right for this build (Google answers "[16] Account reauth failed"
+      // or "[10] developer error"): fall back to the browser flow so the user can still sign in.
+      console.warn('native Google sign-in failed, using browser', msg)
+    }
   }
   // Fallback: Google's page in a secure browser tab, back through the com.adwam.app://login deep link.
   const { data, error } = await supabase!.auth.signInWithOAuth({
