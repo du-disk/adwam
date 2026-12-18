@@ -10,7 +10,8 @@
     "lint": "oxlint src",
     "test": "vitest run",
     "seed:sql": "tsx scripts/gen-seed.ts",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "native:sounds": "node scripts/native-sounds.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
