@@ -43,6 +43,32 @@
 <span style="position: absolute; left: 14px; right: 14px; bottom: 7px; height: 3px; border-radius: 9px; background: rgba(16,24,20,.07); overflow: hidden"><span style="display: block; height: 100%; width: {{homePPW}}; background: #2F6F5A; border-radius: 9px; transition: width .5s"></span></span>
 </button>
 </sc-if>
+<sc-if value="{{fastOn}}">
+<div onClick="{{fastOpen}}" class="card" style="position: relative; overflow: hidden; border-radius: 24px; padding: 14px; color: #101814; background: {{fastCardBg}}; cursor: pointer">
+<sc-if value="{{fastSimple}}">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 48px; height: 48px; flex: 0 0 auto; border-radius: 16px; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M27 26.5A11 11 0 1 1 15.5 9a8.5 8.5 0 0 0 11.5 17.5z" fill="#EAD7AE" stroke="#B8975A" stroke-width="1.4"></path><circle cx="29" cy="10" r="1.3" fill="#B8975A"></circle><circle cx="33" cy="16" r="1" fill="#B8975A"></circle><path d="M6 33h28" stroke="#B8975A" stroke-width="1.6" stroke-linecap="round"></path></svg></span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #2F6F5A; text-transform: uppercase">{{fastTag}}</div><div style="font-size: 16px; font-weight: 800; letter-spacing: -.01em; margin-top: 1px">{{fastTitle}}</div><div style="font-size: 12px; color: #5B6660; margin-top: 2px; line-height: 1.4">{{fastSub}}</div></div>
+<button onClick="{{fastBtnAct}}" style="flex: 0 0 auto; border: 0; font-size: 13px; font-weight: 700; color: {{fastBtnFg}}; background: {{fastBtnBg}}; padding: 9px 14px; border-radius: 99px">{{fastBtn}}</button>
+</div>
+</sc-if>
+<sc-if value="{{fastDuring}}">
+<div style="display: flex; justify-content: space-between; align-items: center"><div style="font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #2F6F5A; text-transform: uppercase">{{fastTag}}</div><div style="font-size: 12px; font-weight: 700; color: #5B6660">{{fastMaghrib}}</div></div>
+<div style="display: flex; align-items: baseline; gap: 8px; margin-top: 6px"><div style="font-size: 14px; font-weight: 700; color: #3B4640">Berbuka dalam</div><div style="font-size: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums">{{fastCount}}</div></div>
+<div style="position: relative; height: 8px; border-radius: 9px; background: rgba(16,24,20,.08); margin-top: 10px"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{fastPct}}; border-radius: 9px; background: linear-gradient(90deg, #8FB3A3, #2F6F5A); transition: width 1s linear"></div><div style="position: absolute; top: 50%; left: {{fastPct}}; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #F4ECD6; border: 2px solid #2F6F5A; box-shadow: 0 2px 6px rgba(0,0,0,.15)"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #8E9590; margin-top: 6px"><span>{{fastSubuh}}</span><span>{{fastMaghrib}}</span></div>
+</sc-if>
+<sc-if value="{{fastBerbuka}}">
+<div style="font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #2F6F5A; text-transform: uppercase">{{fastTag}} · Waktunya berbuka</div>
+<div style="font-size: 13px; color: #5B6660; margin-top: 4px">{{fastSegera}}</div>
+<div class="ar" dir="rtl" style="font-size: 24px; line-height: 1.9; text-align: center; color: #24443B; margin-top: 8px">{{doaAr}}</div>
+<sc-if value="{{latinOn}}"><div style="font-size: 13px; font-style: italic; color: #6E5A2E; text-align: center">{{doaLat}}</div></sc-if>
+<div style="font-size: 13px; line-height: 1.5; color: #3B4640; text-align: center; margin-top: 4px">{{doaId}}</div>
+<div style="display: flex; justify-content: center; margin-top: 6px"><div style="display: flex; flex-wrap: wrap; align-items: center"><sc-for list="{{doaSrc}}" as="ds"><a href="{{ds.url}}" target="_blank" rel="noopener noreferrer" onClick="{{stopProp}}" class="src" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 9px; border-radius: 99px; background: #FFFFFF; color: #6E4B0C; font-size: 12px; font-weight: 700; text-decoration: none; margin: 2px 4px 2px 0; box-shadow: 0 1px 2px rgba(0,0,0,.06)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12"></path></svg>{{ds.label}}<span style="font-weight: 600; color: #8A6A2E">{{ds.grade}}</span></a></sc-for></div></div>
+<button onClick="{{fastFinish}}" style="width: 100%; height: 46px; margin-top: 10px; border: 0; border-radius: 16px; background: #2F6F5A; color: #FFFFFF; font-size: 15px; font-weight: 700">Alhamdulillah, puasa selesai</button>
+</sc-if>
+</div>
+</sc-if>
 <div data-coach="today" class="card" style="border-radius: 28px; padding: 18px 18px 8px">
 <div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px"><div style="font-size: 20px; font-weight: 800; letter-spacing: -.02em">Target hari ini</div><div style="font-size: 13px; font-weight: 600; color: #5B6660">{{todaySum}}</div></div>
 <div style="display: flex; align-items: center; gap: 14px; padding: 8px 0 16px">
@@ -703,6 +729,11 @@
 <div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 800">Dzikir pagi &amp; petang</div><div style="font-size: 12px; color: #5B6660">{{ppTileSub}}</div></div>
 <span style="font-size: 12px; font-weight: 700; color: #FFFFFF; background: #2F6F5A; padding: 7px 12px; border-radius: 99px">Mulai</span>
 </button>
+<button onClick="{{openPuasa}}" class="card" style="position: relative; overflow: hidden; border: 0; border-radius: 24px; padding: 14px; text-align: left; color: #101814; display: flex; align-items: center; gap: 12px">
+<span style="width: 48px; height: 48px; flex: 0 0 auto; border-radius: 16px; background: #ECEAF0; display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M27 26.5A11 11 0 1 1 15.5 9a8.5 8.5 0 0 0 11.5 17.5z" fill="#EAD7AE" stroke="#B8975A" stroke-width="1.4"></path><circle cx="29" cy="10" r="1.3" fill="#B8975A"></circle><circle cx="33" cy="16" r="1" fill="#B8975A"></circle><path d="M6 33h28" stroke="#B8975A" stroke-width="1.6" stroke-linecap="round"></path></svg></span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 800">Puasa</div><div style="font-size: 12px; color: #5B6660">{{puasaTile}}</div></div>
+<span style="font-size: 12px; font-weight: 700; color: #2F6F5A; background: #E4EEE9; padding: 7px 12px; border-radius: 99px">Kalender</span>
+</button>
 <div style="font-size: 13px; color: #5B6660; padding: 0 4px">Ketuk lonceng untuk pengingat, centang setelah sholat. Pengingat tetap dikirim walau aplikasi ditutup.</div>
 </div>
 </sc-if>
@@ -770,6 +801,51 @@
 </div>
 </sc-if>
 
+<sc-if value="{{isPuasa}}" hint-placeholder-val="{{ false }}">
+<div class="stagger" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px"><button onClick="{{backPuasa}}" aria-label="Kembali" class="glass" style="width: 44px; height: 44px; border-radius: 50%; color: #101814; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><div><div style="font-size: 22px; font-weight: 800; letter-spacing: -.02em">Puasa</div><div style="font-size: 13px; color: #5B6660">{{puasaSub}}</div></div></div>
+<div style="position: relative; overflow: hidden; border-radius: 28px; padding: 18px; background: radial-gradient(circle at 85% 0%, #3E6E5F, #24443B 70%); color: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" style="position: absolute; right: -10px; top: -14px; opacity: .9; pointer-events: none"><path d="M86 70A30 30 0 1 1 55 30a23 23 0 0 0 31 40z" fill="#F4ECD6" opacity=".9"></path><circle cx="30" cy="30" r="1.4" fill="#FFFFFF"></circle><circle cx="100" cy="98" r="1.1" fill="#FFFFFF"></circle><circle cx="18" cy="82" r="1" fill="#FFFFFF"></circle></svg>
+<div style="position: relative; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #E3CD9A">MODE RAMADHAN</div>
+<div style="position: relative; font-size: 24px; font-weight: 800; letter-spacing: -.02em">{{ramTitle}}</div>
+<div style="position: relative; font-size: 13px; color: #DCE8E2; max-width: 250px">{{ramSub}}</div>
+<sc-if value="{{notRam}}"><div style="position: relative; height: 6px; border-radius: 9px; background: rgba(255,255,255,.15); overflow: hidden"><div style="height: 100%; width: {{ramPct}}; background: #E3CD9A; border-radius: 9px"></div></div></sc-if>
+<sc-if value="{{inRam}}"><div style="position: relative; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px"><sc-for list="{{ramGrid}}" as="rg"><button onClick="{{rg.tap}}" style="aspect-ratio: 1; border: 0; border-radius: 9px; background: {{rg.bg}}; color: {{rg.fg}}; font-size: 11px; font-weight: 700; padding: 0">{{rg.n}}</button></sc-for></div></sc-if>
+<div style="position: relative; font-size: 12px; line-height: 1.5; color: #C9DBD2">{{ramNote}}</div>
+</div>
+<div class="card" style="border-radius: 24px; padding: 14px 12px 12px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px 10px"><div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 800; letter-spacing: -.01em">{{calTitle}}</div><div style="font-size: 12px; color: #5B6660">{{calHijri}}</div></div>
+<sc-if value="{{calTodayOn}}"><button onClick="{{calToday}}" style="height: 34px; padding: 0 12px; border-radius: 99px; border: 0; background: #F3F3EF; color: #2F6F5A; font-size: 12px; font-weight: 700">Hari ini</button></sc-if>
+<button onClick="{{calPrev}}" aria-label="Bulan sebelumnya" style="width: 34px; height: 34px; border-radius: 50%; border: 0; background: #F3F3EF; color: #3B4640; font-size: 16px; font-weight: 800">‹</button><button onClick="{{calNext}}" aria-label="Bulan berikutnya" style="width: 34px; height: 34px; border-radius: 50%; border: 0; background: #F3F3EF; color: #3B4640; font-size: 16px; font-weight: 800">›</button></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 11px; font-weight: 700; color: #8E9590; padding-bottom: 4px"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px">
+<sc-for list="{{cells}}" as="cl">
+<sc-if value="{{cl.blank}}"><span></span></sc-if>
+<sc-if value="{{cl.cell}}"><button onClick="{{cl.tap}}" aria-label="{{cl.label}}" style="position: relative; height: 48px; border: 0; padding: 0; border-radius: 14px; background: {{cl.bg}}; outline: {{cl.ring}}; outline-offset: -2px; color: {{cl.fg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; transition: background .25s"><span style="font-size: 15px; font-weight: 700; line-height: 1.1">{{cl.num}}</span><span style="font-size: 9px; font-weight: 600; color: {{cl.hfg}}; line-height: 1.2">{{cl.hd}}</span><span style="position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: {{cl.dot}}; opacity: {{cl.dotOp}}"></span></button></sc-if>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 12px 4px 2px"><sc-for list="{{legend}}" as="lg"><span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #5B6660"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{lg.c}}"></span>{{lg.t}}</span></sc-for><span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #5B6660"><span style="width: 10px; height: 10px; border-radius: 4px; border: 2px dashed #2F6F5A; box-sizing: border-box"></span>Direncanakan</span><span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #A0523C"><span style="width: 10px; height: 10px; border-radius: 4px; background: #F6E9E4"></span>Dilarang puasa</span></div>
+</div>
+<sc-if value="{{hasPlanned}}">
+<div class="card" style="border-radius: 24px; padding: 6px">
+<div style="font-size: 12px; font-weight: 800; letter-spacing: .06em; color: #2F6F5A; padding: 10px 12px 4px">RENCANA PUASA</div>
+<sc-for list="{{plannedSoon}}" as="pn"><button onClick="{{pn.tap}}" style="width: 100%; border: 0; background: transparent; border-radius: 16px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; color: #101814; text-align: left"><span style="font-size: 15px; font-weight: 700">{{pn.label}}</span><span style="font-size: 12px; color: #5B6660">{{pn.kind}}</span></button></sc-for>
+</div>
+</sc-if>
+<div class="card" style="border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; font-size: 17px; font-weight: 800; letter-spacing: -.01em">Utang puasa (qadha)</div><button onClick="{{qadhaEye}}" aria-label="{{qadhaEyeLabel}}" style="width: 34px; height: 34px; border-radius: 50%; border: 0; background: #F3F3EF; color: #3B4640; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{qadhaEyeIcon}}"></path></svg></button></div>
+<div style="display: flex; align-items: center; gap: 14px"><button onClick="{{qadhaMinus}}" aria-label="Kurangi" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #EDEDE8; color: #3B4640; font-size: 22px; font-weight: 700">−</button><div style="flex: 1; text-align: center"><div style="font-size: 36px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1">{{qadhaN}}</div><div style="font-size: 12px; color: #5B6660">{{qadhaSub}}</div></div><button onClick="{{qadhaPlus}}" aria-label="Tambah" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #EDEDE8; color: #3B4640; font-size: 22px; font-weight: 700">+</button></div>
+<div style="font-size: 12px; line-height: 1.5; color: #5B6660">Ketuk tanggal di kalender lalu pilih "Ganti utang" saat mengqadha. {{qadhaText}}</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center"><sc-for list="{{qadhaSrc}}" as="qs"><a href="{{qs.url}}" target="_blank" rel="noopener noreferrer" onClick="{{stopProp}}" class="src" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 9px; border-radius: 99px; background: #F3F3EF; color: #6E4B0C; font-size: 12px; font-weight: 700; text-decoration: none; margin: 2px 4px 2px 0; box-shadow: 0 1px 2px rgba(0,0,0,.06)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12"></path></svg>{{qs.label}}<span style="font-weight: 600; color: #8A6A2E">{{qs.grade}}</span></a></sc-for></div>
+</div>
+<div class="card" style="border-radius: 24px; padding: 6px 0">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Tanggal Hijriah</span><span style="display: block; font-size: 12px; color: #5B6660; line-height: 1.35">Geser bila berbeda dengan hasil sidang isbat.</span></span>
+<div style="position: relative; display: grid; grid-template-columns: repeat(3, 40px); padding: 3px; border-radius: 12px; background: #E9EBE6"><div style="position: absolute; top: 3px; bottom: 3px; left: 3px; width: 40px; border-radius: 9px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,.08); transform: translateX({{offSegX}}); transition: transform .35s cubic-bezier(.3,1.3,.4,1)"></div><button onClick="{{offM}}" style="position: relative; height: 32px; border: 0; background: transparent; font-size: 13px; font-weight: 700; color: #101814">−1</button><button onClick="{{off0}}" style="position: relative; height: 32px; border: 0; background: transparent; font-size: 13px; font-weight: 700; color: #101814">0</button><button onClick="{{offP}}" style="position: relative; height: 32px; border: 0; background: transparent; font-size: 13px; font-weight: 700; color: #101814">+1</button></div></div>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px; border-top: 1px solid #F0F1ED"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Pengingat sahur &amp; berbuka</span><span style="display: block; font-size: 12px; color: #5B6660; line-height: 1.35">{{fRemindNote}}</span></span><button onClick="{{fRemindT}}" aria-label="Pengingat sahur dan berbuka" style="position: relative; width: 51px; height: 31px; flex: 0 0 auto; border-radius: 99px; border: 0; padding: 0; background: {{fRemindTrack}}; transition: background .25s"><span style="position: absolute; top: 2px; left: {{fRemindKnob}}; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: left .3s cubic-bezier(.3,1.5,.5,1)"></span></button></div>
+</div>
+<div style="border-radius: 20px; padding: 14px 16px; background: #FBF6EA; font-size: 13px; line-height: 1.55; color: #2E2616; display: flex; flex-direction: column; gap: 6px"><div><b>Batas sahur:</b> adzan Subuh. Aplikasi ini tidak memakai alarm "imsak". {{sahurText}}</div><div style="display: flex; flex-wrap: wrap; align-items: center"><sc-for list="{{sahurSrc}}" as="ss"><a href="{{ss.url}}" target="_blank" rel="noopener noreferrer" onClick="{{stopProp}}" class="src" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 9px; border-radius: 99px; background: #FFFFFF; color: #6E4B0C; font-size: 12px; font-weight: 700; text-decoration: none; margin: 2px 4px 2px 0; box-shadow: 0 1px 2px rgba(0,0,0,.06)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12"></path></svg>{{ss.label}}<span style="font-weight: 600; color: #8A6A2E">{{ss.grade}}</span></a></sc-for></div><div style="font-size: 12px; color: #8A6A2E">{{puasaReview}}</div></div>
+</div>
+</sc-if>
 <sc-if value="{{isTasbih}}" hint-placeholder-val="{{ false }}">
 <div class="stagger" style="display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; align-items: center; gap: 12px"><button onClick="{{backJadwal}}" aria-label="Kembali" class="glass" style="width: 44px; height: 44px; border-radius: 50%; color: #101814; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size: 28px; font-weight: 800; letter-spacing: -.03em">Dzikir ba'da sholat</div></div>
@@ -1040,6 +1116,22 @@
 </div>
 </sc-for>
 </div>
+</div>
+</sc-if>
+<sc-if value="{{sheetFast}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="text-align: center"><div style="font-size: 12px; font-weight: 700; color: #2F6F5A; letter-spacing: .06em">{{fsHijri}}</div><div style="font-size: 14px; color: #5B6660; margin-top: 2px">{{fsDate}}</div></div>
+<div style="display: flex; align-items: center; justify-content: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{fsDot}}"></span><div style="font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: {{fsTitleColor}}">{{fsTitle}}</div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: -4px"><sc-for list="{{fsKinds}}" as="fk"><span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: #F3F3EF; font-size: 12px; font-weight: 700; color: #3B4640"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{fk.c}}"></span>+ {{fk.t}}</span></sc-for></div>
+<sc-if value="{{fsStatusOn}}"><div style="align-self: center; padding: 5px 12px; border-radius: 99px; background: #E4EEE9; color: #2F6F5A; font-size: 12px; font-weight: 800">{{fsStatus}}</div></sc-if>
+<sc-if value="{{fsHasFad}}"><div style="border-radius: 18px; background: #FBF6EA; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 14px; line-height: 1.55; color: #2E2616">{{fsText}}</div><div style="font-size: 12px; color: #6E5A2E">{{fsNote}}</div><div style="display: flex; flex-wrap: wrap; align-items: center"><sc-for list="{{fsSrc}}" as="fs"><a href="{{fs.url}}" target="_blank" rel="noopener noreferrer" onClick="{{stopProp}}" class="src" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 9px; border-radius: 99px; background: #FFFFFF; color: #6E4B0C; font-size: 12px; font-weight: 700; text-decoration: none; margin: 2px 4px 2px 0; box-shadow: 0 1px 2px rgba(0,0,0,.06)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12"></path></svg>{{fs.label}}<span style="font-weight: 600; color: #8A6A2E">{{fs.grade}}</span></a></sc-for></div></div></sc-if>
+<sc-if value="{{fsNoFad}}"><div style="font-size: 13px; color: #5B6660; text-align: center">{{fsPlain}}</div></sc-if>
+<sc-if value="{{fsCanAct}}"><div style="display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{fsPlanOn}}"><button onClick="{{fsPlan}}" style="height: 48px; border: 0; border-radius: 16px; background: {{fsPlanBg}}; color: {{fsPlanFg}}; font-size: 15px; font-weight: 700">{{fsPlanLabel}}</button></sc-if>
+<sc-if value="{{fsDoneOn}}"><button onClick="{{fsDone}}" style="height: 48px; border: 0; border-radius: 16px; background: #F3F3EF; color: #2F6F5A; font-size: 15px; font-weight: 700">{{fsDoneLabel}}</button></sc-if>
+<sc-if value="{{fsQadhaOn}}"><button onClick="{{fsQadha}}" style="height: 44px; border: 0; border-radius: 16px; background: transparent; color: #8A6A2E; font-size: 14px; font-weight: 700">Ganti utang puasa (qadha) di hari ini</button></sc-if>
+</div></sc-if>
+<div style="font-size: 11px; color: #8E9590; text-align: center">{{puasaReview}}</div>
 </div>
 </sc-if>
 <sc-if value="{{sheetZoom}}">

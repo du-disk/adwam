@@ -37,6 +37,8 @@ export interface Settings {
   readMode: 'belajar' | 'mushaf' | 'hafalan' | 'terjemah'
   hafal: Record<number, 1>
   bookmarks: { s: number; a: number; t: number }[] // saved ayat, newest first // global ayah numbers marked as memorised
+  /** fasting: planned days (YYYY-MM-DD -> kind), completed days, qadha owed, hijri offset (sidang isbat) */
+  puasa: { plan: Record<string, string>; done: Record<string, string>; qadha: number; qadhaHide: boolean; hijriOffset: number; remind: boolean }
   set: (p: Partial<Settings>) => void
 }
 
@@ -70,6 +72,7 @@ export const useSettings = create<Settings>()(
       readMode: 'belajar',
       hafal: {},
       bookmarks: [],
+      puasa: { plan: {}, done: {}, qadha: 0, qadhaHide: false, hijriOffset: 0, remind: true },
       set: (p) => set(p),
     }),
     { name: 'adwam-settings', version: 1 },

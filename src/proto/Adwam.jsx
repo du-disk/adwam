@@ -17,6 +17,8 @@ import { enablePush, syncReminderPrefs } from '../lib/push'
 import { CITIES } from '../screens/LocationPicker'
 import { SOUNDS, soundById } from '../content/sounds'
 import { isNative } from '../lib/native'
+import { dayInfo, mainKind, monthGrid, ramadhanSpan, dayKey, fromKey, addDays, fastsInLast, FAST_LABEL, FORBID_LABEL, FAST_COLOR } from '../lib/puasa'
+import { FADHILAH, FORBID, JUMAT, SAHUR, SEGERA, QADHA, DOA_BERBUKA, PUASA_REVIEW_NOTE } from '../content/puasa'
 import { useSettings } from '../state/settings'
 import { DCLogic, parse } from './dc'
 import TPL from './template.html?raw'
@@ -29,6 +31,7 @@ const TIL_TARGET = 20
 /** tajwid tags for letters that are simply not pronounced: coloured, but not underlined */
 const SILENT = new Set(['h', 's', 'l'])
 const setS = (p) => useSettings.getState().set(p)
+const hijriOfYear = (d) => toHijri(d).year
 const dayMs = 86400000
 const isoDay = (d) => today(d)
 const atNoon = (s) => new Date(s + 'T12:00:00')
@@ -601,11 +604,11 @@ export default class Adwam extends DCLogic {
     const navGo = (i) => { const tk = tabs[i][0]; set({ holdIdx: null }); go(tk, tk === 'belajar' ? { bView: 'map' } : tk === 'quran' ? { qView: 'list' } : tk === 'sholat' ? { sView: 'jadwal' } : {})(); };
     this.navGoFn = navGo;
     const openSurahSe = (n, ayah) => this.seGo('q' + n, () => this.openSurah(n, ayah), 'surah');
-    const IC = { target: 'M12 3l2.2 3.8L18.4 6l-.8 4.2L21 12l-3.4 1.8.8 4.2-4.2-.8L12 21l-2.2-3.8-4.2.8.8-4.2L3 12l3.4-1.8L5.6 6l4.2.8z', coin: 'M9 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 13v6M17.5 2.5a4 4 0 1 0 3.5 6 3.2 3.2 0 0 1-3.5-6z', box: 'M4 9h16v11H4zM6 9V6h12v3M12 12.5a2 2 0 1 0 1.6 3.2 1.6 1.6 0 0 1-1.6-3.2z', play: 'M8 5v14l11-7z', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', book: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', clock: icons.sholat, compass: 'M5 8l7-4 7 4v9l-7 4-7-4zM5 8l7 4 7-4M12 12v9M5 11.5l7 4 7-4', ring: 'M12 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 17v2.5M10.5 21.5h3M12 3v0M5.5 7.5v0M18.5 7.5v0', plus: 'M12 5v14M5 12h14', check: 'M5 12l5 5 9-10' };
+    const IC = { moon: 'M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z', target: 'M12 3l2.2 3.8L18.4 6l-.8 4.2L21 12l-3.4 1.8.8 4.2-4.2-.8L12 21l-2.2-3.8-4.2.8.8-4.2L3 12l3.4-1.8L5.6 6l4.2.8z', coin: 'M9 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 13v6M17.5 2.5a4 4 0 1 0 3.5 6 3.2 3.2 0 0 1-3.5-6z', box: 'M4 9h16v11H4zM6 9V6h12v3M12 12.5a2 2 0 1 0 1.6 3.2 1.6 1.6 0 0 1-1.6-3.2z', play: 'M8 5v14l11-7z', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', book: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', clock: icons.sholat, compass: 'M5 8l7-4 7 4v9l-7 4-7-4zM5 8l7 4 7-4M12 12v9M5 11.5l7 4 7-4', ring: 'M12 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 17v2.5M10.5 21.5h3M12 3v0M5.5 7.5v0M18.5 7.5v0', plus: 'M12 5v14M5 12h14', check: 'M5 12l5 5 9-10' };
     const holdMap = [['BERANDA', [['Profil', () => set({ tab: 'profil', y: 0 }), IC.target], ['Target hari ini', go('home'), IC.target], ['Catat sedekah', go('catatan', { seg: 1 }), IC.coin], ['Setoran kurban', go('catatan', { seg: 2 }), IC.box]]],
       ['BELAJAR', [['Lanjut pelajaran', startLesson, IC.play], ['Peta tahap', go('belajar', { bView: 'map' }), IC.map]]],
       ['QURAN', [['Lanjut ' + lastSurahName, () => this.openSurah(lastSurah, nextAyat), IC.book], ['Daftar surah', go('quran', { qView: 'list' }), IC.list]]],
-      ['SHOLAT', [['Jadwal sholat', go('sholat', { sView: 'jadwal' }), IC.clock], ['Arah kiblat', go('sholat', { sView: 'kiblat' }), IC.compass], ['Dzikir', go('sholat', { sView: 'tasbih' }), IC.ring], ['Dzikir pagi petang', go('sholat', { sView: 'pp' }), IC.target]]]];
+      ['SHOLAT', [['Jadwal sholat', go('sholat', { sView: 'jadwal' }), IC.clock], ['Arah kiblat', go('sholat', { sView: 'kiblat' }), IC.compass], ['Dzikir', go('sholat', { sView: 'tasbih' }), IC.ring], ['Dzikir pagi petang', go('sholat', { sView: 'pp' }), IC.target], ['Puasa', go('sholat', { sView: 'puasa', fmOff: 0 }), IC.moon]]]];
     const hI = s.holdIdx === null ? 0 : s.holdIdx, hC = 20 + (hI + 0.5) * 69, hL = Math.max(16, Math.min(144, hC - 115));
     const dayFrac = (sholatN / 5 + tilN / TIL_TARGET + belN / belTarget + (dzOk ? 1 : 0) + (sedOk ? 1 : 0)) / 5;
     const todayDone = [sholatN >= 5, tilN >= TIL_TARGET, belN >= belTarget, dzOk, sedOk].filter(Boolean).length;
@@ -906,6 +909,103 @@ export default class Adwam extends DCLogic {
           toggle: async () => { vib(5); setS({ notify: Object.assign({}, st.notify, { [key]: !on }) }); if (!on) { const r = await enablePush(); if (r === 'denied') toast('Izin notifikasi ditolak di browser'); } syncReminderPrefs(); toast('Pengingat ' + tt[0] + (on ? ' dimatikan' : ' dinyalakan')); },
           checkAria: done ? tt[0] + ' sudah' : 'Tandai ' + tt[0] + ' sudah', chkBd: done ? '#2F6F5A' : '#D3DDD7', chkBg: done ? '#2F6F5A' : '#FFFFFF', chkOp: done ? 1 : 0, chkCls: done ? 'pop' : '', check: () => { vib(8); if (done) { this.setPrayer(key, false); set({ bumpKey: !s.bumpKey }); } else if (ps) { this.setPrayer(key, true); set({ bumpKey: !s.bumpKey }); toast(tt[0] + ' tercatat, semoga diterima'); } else toast('Belum masuk waktu ' + tt[0]); } }; });
         return o; })(),
+      // ---- puasa (fasting): home card, Puasa view in the Sholat tab, day sheet
+      ...(() => {
+        const P = Object.assign({ plan: {}, done: {}, qadha: 0, qadhaHide: false, hijriOffset: 0, remind: true }, st.puasa || {}), off = P.hijriOffset || 0;
+        const setP = (o) => setS({ puasa: Object.assign({}, P, o) });
+        const DAYN = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], MONN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const srcs = (list) => list.map((x) => ({ url: x.url, label: x.label.replace(/\s*no\.\s*/, ' ').replace(/^HR\.\s*/, ''), grade: x.grade || '' }));
+        const hLabel = (h) => h.day + ' ' + HIJRI_MONTHS[h.month - 1] + ' ' + h.year + ' H';
+        const ti = dayInfo(now, off), tm = dayInfo(addDays(now, 1), off), tk = ti.key, tmk = tm.key;
+        const kindOf = (inf) => mainKind(inf.kinds);
+        const labelOf = (inf, k) => (k ? FAST_LABEL[k] : 'Puasa');
+        const tnow = now.getTime(), subuhT = d.times.subuh.getTime(), maghribT = d.times.maghrib.getTime(), asharT = d.times.ashar.getTime();
+        const fastingToday = !ti.forbid && (!!P.plan[tk] || ti.kinds.includes('ramadhan')), doneToday = !!P.done[tk];
+        const todayKind = P.plan[tk] && P.plan[tk] !== 'lain' ? P.plan[tk] : kindOf(ti);
+        const plan = (inf) => { vib([6, 30, 8]); const k = kindOf(inf) || 'lain'; setP({ plan: Object.assign({}, P.plan, { [inf.key]: k }) }); toast('Insya Allah puasa ' + DAYN[inf.date.getDay()] + '. Sahur sampai adzan Subuh.'); };
+        const unplan = (inf) => { vib(4); const pl = Object.assign({}, P.plan); delete pl[inf.key]; setP({ plan: pl }); toast('Rencana puasa dibatalkan'); };
+        const markDone = (inf, kind) => { vib([8, 40, 12]); setP({ done: Object.assign({}, P.done, { [inf.key]: kind || P.plan[inf.key] || kindOf(inf) || 'lain' }) }); set({ bumpKey: !s.bumpKey }); };
+        const unDone = (inf) => { vib(4); const dn = Object.assign({}, P.done); delete dn[inf.key]; setP({ done: dn }); };
+        const openPuasa = (extra) => go('sholat', Object.assign({ sView: 'puasa', fmOff: 0 }, extra || {}));
+        // home card phase
+        let ph = null;
+        if (fastingToday && tnow < subuhT && !doneToday) ph = 'sahur';
+        else if (fastingToday && tnow >= subuhT && tnow < maghribT && !doneToday) ph = 'during';
+        else if (fastingToday && tnow >= maghribT && !doneToday) ph = 'berbuka';
+        else if (fastingToday && doneToday && tnow >= maghribT) ph = 'done';
+        else if (tnow >= asharT && !tm.forbid && (tm.kinds.length || P.plan[tmk])) ph = P.plan[tmk] || tm.kinds.includes('ramadhan') ? 'planned' : 'invite';
+        const tmKind = kindOf(tm), dayPct = Math.max(0, Math.min(100, ((tnow - subuhT) / (maghribT - subuhT)) * 100));
+        const secsTo = (t) => Math.max(0, Math.round((t - tnow) / 1000));
+        const ram = ramadhanSpan(now, off), ramDays = Math.max(0, Math.round((ram.start.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime()) / 86400000));
+        const homeFast = {
+          fastOn: !!ph, fastDuring: ph === 'during', fastBerbuka: ph === 'berbuka', fastSimple: ph === 'sahur' || ph === 'done' || ph === 'invite' || ph === 'planned',
+          fastTag: ph === 'invite' || ph === 'planned' ? 'Besok ' + DAYN[tm.date.getDay()] + ' · ' + labelOf(tm, tmKind) : labelOf(ti, todayKind) + (ti.kinds.includes('ramadhan') ? ' · hari ke-' + ram.dayNo : ''),
+          fastTitle: ph === 'sahur' ? 'Waktu sahur' : ph === 'done' ? 'Puasa hari ini selesai' : ph === 'planned' ? 'Insya Allah puasa besok' : ph === 'invite' ? 'Mau ikut puasa besok?' : '',
+          fastSub: ph === 'sahur' ? 'Sahur sampai adzan Subuh ' + hhmm(d.times.subuh) + ' · ' + fmt(secsTo(subuhT)) + ' lagi' : ph === 'done' ? 'Semoga Allah menerima puasamu. ' + fastsInLast(P.done, now) + ' hari puasa dalam 30 hari terakhir.' : ph === 'planned' ? 'Sahur sampai adzan Subuh ± ' + hhmm(d.times.subuh) + '. Pengingat sahur aktif di aplikasi Android.' : ph === 'invite' ? (FADHILAH[tmKind] ? FADHILAH[tmKind].text.replace(/^"|"$/g, '').slice(0, 92) + '…' : '') : '',
+          fastBtn: ph === 'invite' ? 'Ikut puasa' : ph === 'planned' ? 'Detail' : ph === 'sahur' ? 'Detail' : 'Lihat',
+          fastBtnBg: ph === 'invite' ? '#2F6F5A' : 'rgba(255,255,255,.75)', fastBtnFg: ph === 'invite' ? '#FFFFFF' : '#2F6F5A',
+          fastCardBg: ph === 'sahur' || ph === 'planned' || ph === 'invite' ? 'linear-gradient(135deg, #E6E9EF 0%, #F3F3EF 100%)' : 'linear-gradient(135deg, #E4EEE9 0%, #F3F3EF 100%)',
+          fastBtnAct: (e) => { if (e) e.stopPropagation(); if (ph === 'invite') plan(tm); else openPuasa()(); },
+          fastOpen: openPuasa(),
+          fastCount: fmt(secsTo(maghribT)), fastPct: dayPct.toFixed(1) + '%', fastMaghrib: 'Maghrib ' + hhmm(d.times.maghrib), fastSubuh: 'Subuh ' + hhmm(d.times.subuh),
+          doaAr: DOA_BERBUKA.ar, doaLat: DOA_BERBUKA.lat, doaId: DOA_BERBUKA.id, doaNote: DOA_BERBUKA.note, doaSrc: srcs(DOA_BERBUKA.sources),
+          fastFinish: (e) => { if (e) e.stopPropagation(); markDone(ti, todayKind || 'lain'); toast('Alhamdulillah. Semoga puasamu diterima.'); },
+          fastSegera: SEGERA.text,
+        };
+        // calendar
+        const fm = s.fmOff || 0, base = new Date(now.getFullYear(), now.getMonth() + fm, 1, 12);
+        const grid = monthGrid(base.getFullYear(), base.getMonth(), off);
+        const hFirst = grid.find(Boolean).hijri, hLast = grid.filter(Boolean).slice(-1)[0].hijri;
+        const cells = grid.map((c, i) => {
+          if (!c) return { blank: true, cell: false, key: 'b' + i };
+          const k = kindOf(c), isT = c.key === tk, done = !!P.done[c.key], planned = !!P.plan[c.key];
+          return { blank: false, cell: true, key: c.key, num: c.date.getDate(), hd: c.hijri.day === 1 ? c.hijri.day + ' ' + HIJRI_MONTHS[c.hijri.month - 1].slice(0, 3) : String(c.hijri.day),
+            bg: done ? '#2F6F5A' : c.forbid ? '#F6E9E4' : 'transparent', fg: done ? '#FFFFFF' : c.forbid ? '#A0523C' : c.date.getDay() === 0 ? '#8E9590' : '#101814', hfg: done ? 'rgba(255,255,255,.75)' : '#8E9590',
+            ring: isT ? '2px solid #101814' : planned && !done ? '2px dashed #2F6F5A' : '2px solid transparent', dot: k ? FAST_COLOR[k] : 'transparent', dotOp: k && !done ? 1 : 0,
+            label: c.date.getDate() + ' ' + MONN[c.date.getMonth()] + (k ? ', ' + FAST_LABEL[k] : '') + (c.forbid ? ', dilarang puasa' : '') + (done ? ', sudah puasa' : planned ? ', direncanakan' : ''),
+            tap: () => { vib(5); set({ sheet: 'fast', fastSel: c.key }); } };
+        });
+        const plannedSoon = Object.keys(P.plan).filter((k) => k >= tk && !P.done[k]).sort().slice(0, 3).map((k) => { const inf = dayInfo(fromKey(k), off); return { label: DAYN[inf.date.getDay()] + ', ' + inf.date.getDate() + ' ' + MONN[inf.date.getMonth()].slice(0, 3), kind: P.plan[k] === 'lain' ? 'Puasa lain' : FAST_LABEL[P.plan[k]] || 'Puasa', tap: () => { vib(5); set({ sheet: 'fast', fastSel: k }); } }; });
+        const ramGrid = Array.from({ length: ram.days }, (_, i) => { const dd = addDays(ram.start, i), k = dayKey(dd), done = !!P.done[k], isT = k === tk; return { n: i + 1, bg: done ? '#2F6F5A' : isT ? '#FFFFFF' : 'rgba(255,255,255,.12)', fg: done ? '#FFFFFF' : isT ? '#24443B' : 'rgba(255,255,255,.75)', tap: () => { vib(5); set({ sheet: 'fast', fastSel: k }); } }; });
+        const ramDone = ramGrid.filter((x) => x.bg === '#2F6F5A').length;
+        const view = {
+          openPuasa: openPuasa(), backPuasa: () => this.back(() => sv('jadwal')()), isPuasa: s.sView === 'puasa',
+          puasaSub: hLabel(ti.hijri) + (off ? ' (disesuaikan ' + (off > 0 ? '+' : '') + off + ')' : ''),
+          puasaTile: ti.kinds.includes('ramadhan') ? 'Ramadhan hari ke-' + ram.dayNo : fastingToday ? 'Hari ini ' + labelOf(ti, todayKind).toLowerCase() : tm.kinds.length && !tm.forbid ? 'Besok ' + DAYN[tm.date.getDay()] + ' · ' + labelOf(tm, tmKind).replace('Puasa ', '') : 'Ramadhan ± ' + ramDays + ' hari lagi',
+          inRam: ram.inRamadhan, notRam: !ram.inRamadhan, ramTitle: ram.inRamadhan ? 'Ramadhan hari ke-' + ram.dayNo : 'Ramadhan ' + (hijriOfYear(ram.start)) + ' H',
+          ramSub: ram.inRamadhan ? ramDone + ' dari ' + ram.days + ' hari sudah ditandai' : '± ' + ramDays + ' hari lagi · perkiraan mulai ' + DAYN[ram.start.getDay()] + ', ' + ram.start.getDate() + ' ' + MONN[ram.start.getMonth()] + ' ' + ram.start.getFullYear(),
+          ramNote: ram.inRamadhan ? 'Ketuk hari untuk menandai. Sahur sampai adzan Subuh, segerakan berbuka saat Maghrib.' : 'Pemanasan: biasakan puasa Senin-Kamis dari sekarang. Tanggal pastinya menunggu sidang isbat.',
+          ramPct: (ram.inRamadhan ? (ramDone / ram.days) * 100 : Math.max(4, 100 - Math.min(100, ramDays / 0.6))).toFixed(1) + '%', ramGrid,
+          calTitle: MONN[base.getMonth()] + ' ' + base.getFullYear(), calHijri: HIJRI_MONTHS[hFirst.month - 1] + (hLast.month !== hFirst.month ? ' – ' + HIJRI_MONTHS[hLast.month - 1] : '') + ' ' + hLast.year + ' H',
+          calPrev: () => { vib(4); set({ fmOff: fm - 1 }); }, calNext: () => { vib(4); set({ fmOff: fm + 1 }); }, calToday: () => { vib(4); set({ fmOff: 0 }); }, calTodayOn: fm !== 0, cells,
+          legend: [['senin', 'Senin/Kamis'], ['bidh', 'Ayyamul Bidh'], ['arafah', 'Arafah'], ['asyura', "Asyura/Tasu'a"], ['syawal', 'Syawal'], ['ramadhan', 'Ramadhan']].map((x) => ({ c: FAST_COLOR[x[0]], t: x[1] })),
+          plannedSoon, hasPlanned: plannedSoon.length > 0,
+          qadhaN: P.qadhaHide ? '••' : String(P.qadha || 0), qadhaSub: !P.qadha ? 'Tidak ada utang puasa. Alhamdulillah.' : 'hari yang perlu diganti sebelum Ramadhan berikutnya',
+          qadhaMinus: () => { vib(4); setP({ qadha: Math.max(0, (P.qadha || 0) - 1) }); }, qadhaPlus: () => { vib(4); setP({ qadha: (P.qadha || 0) + 1 }); },
+          qadhaEye: () => { vib(4); setP({ qadhaHide: !P.qadhaHide }); }, qadhaEyeLabel: P.qadhaHide ? 'Tampilkan jumlah' : 'Sembunyikan jumlah', qadhaEyeIcon: P.qadhaHide ? 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A9.6 9.6 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.5M6.3 6.3C4.3 7.6 2.8 9.6 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3' : 'M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+          qadhaText: QADHA.text, qadhaSrc: srcs(QADHA.sources),
+          offSegX: ((off + 1) * 100) + '%', offM: () => { vib(4); setP({ hijriOffset: -1 }); }, off0: () => { vib(4); setP({ hijriOffset: 0 }); }, offP: () => { vib(4); setP({ hijriOffset: 1 }); },
+          fRemindTrack: P.remind ? '#2F6F5A' : '#DCDDD6', fRemindKnob: P.remind ? '22px' : '2px', fRemindT: () => { vib(5); setP({ remind: !P.remind }); toast(P.remind ? 'Pengingat puasa dimatikan' : 'Pengingat sahur & berbuka dinyalakan'); },
+          fRemindNote: isNative ? 'Sahur 45 menit sebelum Subuh dan saat Maghrib, untuk hari yang direncanakan dan Ramadhan.' : 'Berlaku di aplikasi Android. Di website, lihat kartu di Beranda.',
+          sahurText: SAHUR.text, sahurSrc: srcs(SAHUR.sources), puasaReview: PUASA_REVIEW_NOTE,
+        };
+        // day sheet
+        const sel = s.fastSel ? dayInfo(fromKey(s.fastSel), off) : ti, sk = kindOf(sel), selPast = sel.key < tk, selFuture = sel.key > tk, selDone = !!P.done[sel.key], selPlan = !!P.plan[sel.key];
+        const fad = sel.forbid ? FORBID[sel.forbid] : sk ? FADHILAH[sk] : sel.fridayAlone ? JUMAT : null;
+        const sheet = {
+          sheetFast: s.sheet === 'fast', fsDate: DAYN[sel.date.getDay()] + ', ' + sel.date.getDate() + ' ' + MONN[sel.date.getMonth()] + ' ' + sel.date.getFullYear(), fsHijri: hLabel(sel.hijri),
+          fsTitle: sel.forbid ? FORBID_LABEL[sel.forbid] + ' · dilarang berpuasa' : sk ? FAST_LABEL[sk] : sel.fridayAlone ? 'Jumat' : 'Tidak ada puasa khusus',
+          fsKinds: sel.kinds.slice(1).map((k) => ({ t: FAST_LABEL[k], c: FAST_COLOR[k] })), fsTitleColor: sel.forbid ? '#A0523C' : '#101814', fsDot: sk ? FAST_COLOR[sk] : sel.forbid ? '#C77E68' : '#C9D0CB',
+          fsHasFad: !!fad, fsText: fad ? fad.text : '', fsNote: fad && fad.note ? fad.note : sel.fridayAlone ? 'Bila ingin puasa hari Jumat, iringi dengan Kamis atau Sabtu.' : '', fsSrc: fad ? srcs(fad.sources) : [],
+          fsNoFad: !fad && !sel.forbid, fsPlain: 'Hari biasa. Tetap bisa dipakai untuk mengganti utang puasa (qadha).',
+          fsCanAct: !sel.forbid, fsStatus: selDone ? 'Sudah puasa' + (P.done[sel.key] === 'qadha' ? ' (qadha)' : '') : selPlan ? 'Direncanakan' : '', fsStatusOn: selDone || selPlan,
+          fsPlanOn: !sel.forbid && !selPast && !selDone, fsPlanLabel: selPlan ? 'Batalkan rencana' : sel.key === tk ? 'Saya puasa hari ini' : 'Rencanakan puasa', fsPlanBg: selPlan ? '#F3F3EF' : '#2F6F5A', fsPlanFg: selPlan ? '#3B4640' : '#FFFFFF',
+          fsPlan: () => (selPlan ? unplan(sel) : plan(sel)),
+          fsDoneOn: !sel.forbid && !selFuture, fsDoneLabel: selDone ? 'Hapus tanda' : 'Tandai sudah puasa', fsDone: () => { if (selDone) unDone(sel); else { markDone(sel); toast('Alhamdulillah, tercatat'); } },
+          fsQadhaOn: !sel.forbid && !selFuture && !selDone && (P.qadha || 0) > 0, fsQadha: () => { markDone(sel, 'qadha'); setS({ puasa: Object.assign({}, useSettings.getState().puasa, { qadha: Math.max(0, (P.qadha || 0) - 1) }) }); toast('Qadha tercatat. Sisa ' + Math.max(0, (P.qadha || 0) - 1) + ' hari.'); },
+        };
+        return Object.assign(homeFast, view, sheet);
+      })(),
       ...(() => { const pg = s.ppMode === 'pagi';
         const D = d.content.filter((c) => c.kind === 'dzikir' && c.group === 'pagi-petang' && (c.data.when === 'both' || c.data.when === s.ppMode)).map((c) => { const v = !pg && c.data.petang ? c.data.petang : {}; const srcs = c.sources; return { title: v.title || c.title, lat: v.latin || c.latin || '', ar: v.arabic || c.arabic || '', id: v.translation || c.translation || '', n: c.data.count, c: srcs.filter((x) => x.url).map((x) => [x.label, x.url]), g: (srcs.find((x) => x.grade) || {}).grade || '', lbl: srcs.map((x) => x.label) }; });
         if (!D.length) D.push({ title: 'Menunggu pemeriksaan ustadz', lat: '', ar: '', id: 'Dzikir pagi dan petang akan tampil setelah diperiksa ustadz.', n: 1, c: [], g: '', lbl: [] });
