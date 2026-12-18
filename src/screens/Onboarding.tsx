@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Icon, MosqueSilhouette } from '../components/Icon'
 import { Segmented, toast } from '../components/ui'
 import { enablePush, isIOS, isStandalone } from '../lib/push'
 import { DEMO } from '../lib/supabase'
+import { GOOGLE_WEB_CLIENT_ID, renderGoogleButton } from '../lib/googleWeb'
+import { isNative } from '../lib/native'
 import { useAuth } from '../state/auth'
 import { useSettings, type Goal } from '../state/settings'
 import { CityList, useGps } from './LocationPicker'
@@ -19,6 +21,14 @@ const GOALS: { v: Goal; title: string; sub: string }[] = [
 export function Welcome() {
   const { signIn } = useAuth()
   const [busy, setBusy] = useState(false)
+  // On the website use Google's own button: its popup names this site instead of the Supabase address.
+  const gisRef = useRef<HTMLDivElement>(null)
+  const [gis, setGis] = useState(!DEMO && !isNative && !!GOOGLE_WEB_CLIENT_ID)
+  useEffect(() => {
+    if (!gis || !gisRef.current) return
+    const el = gisRef.current
+    renderGoogleButton(el, el.clientWidth, (m) => toast(m)).catch(() => setGis(false))
+  }, [gis])
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-[linear-gradient(170deg,#1F2833_0%,#29323E_55%,#3C5966_100%)] text-white">
       <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
@@ -43,6 +53,7 @@ export function Welcome() {
         </motion.ul>
       </div>
       <div className="relative mx-auto w-full max-w-[480px] px-6 pb-[calc(170px+env(safe-area-inset-bottom))]">
+        {gis && <div ref={gisRef} className="flex h-14 w-full items-center justify-center [color-scheme:light]" />}
         <button
           disabled={busy}
           onClick={async () => {
@@ -54,7 +65,7 @@ export function Welcome() {
             }
             setBusy(false)
           }}
-          className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-white text-[16px] font-bold text-[#1F2833] disabled:opacity-70"
+          className={`${gis ? 'hidden' : 'flex'} h-14 w-full items-center justify-center gap-3 rounded-2xl bg-white text-[16px] font-bold text-[#1F2833] disabled:opacity-70`}
         >
           <GoogleG /> {busy ? 'Membuka Google…' : 'Masuk dengan Google'}
         </button>

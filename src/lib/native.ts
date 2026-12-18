@@ -6,6 +6,7 @@ import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/loc
 import { useSettings } from '../state/settings'
 import { PRAYER_LABEL, WAJIB, prayerTimes } from './prayer'
 import { supabase } from './supabase'
+import { sha256Hex } from './googleWeb'
 
 /** True inside the Android / iOS app (Capacitor), false on the web. */
 export const isNative = Capacitor.isNativePlatform()
@@ -115,11 +116,6 @@ export async function scheduleReminders(ask = false): Promise<'ok' | 'denied'> {
  * When set, Android shows the native Google account picker instead of a browser page.
  */
 const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as string | undefined
-
-async function sha256Hex(text: string) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
-}
 
 let socialReady: Promise<void> | null = null
 
