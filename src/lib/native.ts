@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
+import { SocialLogin } from '@capgo/capacitor-social-login'
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications'
 import { useSettings } from '../state/settings'
 import { PRAYER_LABEL, WAJIB, prayerTimes } from './prayer'
@@ -109,8 +110,35 @@ export async function scheduleReminders(ask = false): Promise<'ok' | 'denied'> {
   return 'ok'
 }
 
-/** Google sign-in inside the app: open the system browser, come back through the deep link. */
+/**
+ * Google "Web application" OAuth client ID (the one Supabase's Google provider uses). Public, not a secret.
+ * When set, Android shows the native Google account picker instead of a browser page.
+ */
+const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as string | undefined
+
+async function sha256Hex(text: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+let socialReady: Promise<void> | null = null
+
+/** Google sign-in inside the app. */
 export async function nativeGoogleSignIn() {
+  if (platform === 'android' && GOOGLE_WEB_CLIENT_ID) {
+    socialReady ??= SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true } })
+    await socialReady
+    // Google puts the hashed nonce in the ID token; Supabase checks it against the raw one.
+    const raw = crypto.randomUUID()
+    const res = await SocialLogin.login({ provider: 'google', options: { nonce: await sha256Hex(raw) } })
+    const r = res.result
+    const idToken = r.responseType === 'online' ? r.idToken : null
+    if (!idToken) throw new Error('Google tidak mengirim token')
+    const { error } = await supabase!.auth.signInWithIdToken({ provider: 'google', token: idToken, nonce: raw })
+    if (error) throw error
+    return
+  }
+  // Fallback: Google's page in a secure browser tab, back through the com.adwam.app://login deep link.
   const { data, error } = await supabase!.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: AUTH_REDIRECT, skipBrowserRedirect: true },

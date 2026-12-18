@@ -8,6 +8,8 @@ const config: CapacitorConfig = {
   ios: { backgroundColor: '#F3F3EF', contentInset: 'never' },
   plugins: {
     LocalNotifications: { smallIcon: 'ic_stat_adwam', iconColor: '#2F6F5A' },
+    // Native Google account picker (no browser page). Only Google is bundled.
+    SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false }, logLevel: 1 },
   },
 }
 
