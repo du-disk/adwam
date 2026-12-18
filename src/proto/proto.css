@@ -39,3 +39,4 @@ button:active{transform:scale(.95)}
 @keyframes wxDriftA{from{transform:translateX(-20px)}to{transform:translateX(60px)}}@keyframes wxDriftB{from{transform:translateX(30px)}to{transform:translateX(-50px)}}
 .wxCloudA{animation:wxDriftA 40s ease-in-out infinite alternate}.wxCloudB{animation:wxDriftB 52s ease-in-out infinite alternate}
 @media (prefers-reduced-motion: reduce){.wxDrop,.wxFlash,.wxCloudA,.wxCloudB{animation:none}.wxFlash{opacity:0}}
+.setc>:first-child,.setc>sc-if:first-child>:first-child{border-top:0!important}
