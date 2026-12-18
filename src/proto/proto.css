@@ -32,3 +32,4 @@ button:active{transform:scale(.95)}
 @media (prefers-reduced-motion:reduce){.ldRing,.ldBook,.ldDots span,.shimmer,.loadbar{animation:none}}
 /* mushaf book: a long press or a swipe must turn the page, not start text selection or the copy menu (Android) */
 .noselect,.noselect *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
+@keyframes kRoute{to{stroke-dashoffset:-22}}.kRoute{animation:kRoute 1.2s linear infinite}

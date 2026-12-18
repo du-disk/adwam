@@ -88,7 +88,7 @@ export default class Adwam extends DCLogic {
       y: 0, sheet: null, rule: null, word: '', tafsir: {}, seen: {}, playAyat: null,
       navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, flipped: false,
       sunTab: 0, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
-      sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
+      sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, kGot: false, kAsk: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
       seg: 1, toast: '', toastOn: false, coinKey: false, cofIdx: 1,
       lessonId: null, quizSet: [], t0: 0, lessonTime: '0:00', surahN: 1, surahData: null, names: null, locBusy: false };
     this.reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -510,16 +510,16 @@ export default class Adwam extends DCLogic {
       const prev = this.state.hCont, dl = ((h - prev) % 360 + 540) % 360 - 180;
       const hCont = prev + dl * 0.35, heading = Math.round(((hCont % 360) + 360) % 360) % 360;
       this.kAlignFeedback(heading);
-      this.setState({ heading, hCont, kAnim: false, kNoComp: false });
+      this.setState({ heading, hCont, kAnim: false, kNoComp: false, kGot: true, kAsk: false });
     };
     const begin = () => {
       this.compassFn = on; this.gotHeading = false;
       window.addEventListener('deviceorientationabsolute', on); window.addEventListener('deviceorientation', on);
-      this.setState({ compass: true });
-      setTimeout(() => {  if (!this.gotHeading && this.state.compass) { this.stopCompass(); this.setState({ compass: false, kNoComp: true }); if (!quiet) this.toastMsg('Kompas tidak terbaca di perangkat ini. Putar lingkaran dengan jari.'); } }, 2500);
+      this.setState({ compass: true, kGot: false, kAsk: false });
+      setTimeout(() => { if (!this.gotHeading && this.state.compass) { this.stopCompass(); this.setState({ compass: false, kNoComp: true }); if (!quiet) this.toastMsg('Kompas tidak terbaca di perangkat ini. Putar lingkaran dengan jari.'); } }, 2500);
     };
     const DOE = window.DeviceOrientationEvent;
-    if (DOE && typeof DOE.requestPermission === 'function') { if (quiet) { DOE.requestPermission().then((r) => { if (r === 'granted' && !this.state.compass) begin(); }).catch(() => {}); return; } DOE.requestPermission().then((r) => r === 'granted' ? begin() : this.toastMsg('Izin kompas ditolak')).catch(() => this.toastMsg('Izin kompas ditolak')); }
+    if (DOE && typeof DOE.requestPermission === 'function') { if (quiet) { DOE.requestPermission().then((r) => { if (r === 'granted') { if (!this.state.compass) begin(); } else this.setState({ kAsk: true }); }).catch(() => this.setState({ kAsk: true })); return; } DOE.requestPermission().then((r) => { if (r === 'granted') begin(); else { this.setState({ kAsk: false, kNoComp: true }); this.toastMsg('Izin kompas ditolak'); } }).catch(() => { this.setState({ kAsk: false, kNoComp: true }); this.toastMsg('Izin kompas ditolak'); }); }
     else if (DOE) begin(); else { this.setState({ kNoComp: true }); if (!quiet) this.toastMsg('Kompas tidak tersedia di perangkat ini'); }
   }
   stopCompass() { if (this.compassFn) { window.removeEventListener('deviceorientationabsolute', this.compassFn); window.removeEventListener('deviceorientation', this.compassFn); this.compassFn = null; } }
@@ -708,7 +708,7 @@ export default class Adwam extends DCLogic {
       openKiblat: sv('kiblat'), openTasbih: sv('tasbih'), backJadwal: () => { this.stopCompass(); set({ compass: false }); this.back(() => sv('jadwal')()); },
       ...(() => {
         this.kQibla = qibla;
-        const rel = ((qibla - s.heading + 540) % 360) - 180, kDiff = Math.abs(Math.round(rel)), kOk = kDiff <= 4, kNear = kDiff <= 20;
+        const rel = ((qibla - s.heading + 540) % 360) - 180, kDiff = Math.abs(Math.round(rel)), kInfo = !(s.compass && !s.kGot) && !(!s.compass && s.kAsk), kOk = kDiff <= 4 && kInfo, kNear = kDiff <= 20;
         const C = 2 * Math.PI * 118, P8 = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'];
         const card = [['utara', 0], ['timur', 90], ['selatan', 180], ['barat', 270], ['utara', 360]].reduce((m, x) => Math.abs(qibla - x[1]) < Math.abs(qibla - m[1]) ? x : m);
         const off = qibla - card[1];
@@ -721,10 +721,12 @@ export default class Adwam extends DCLogic {
           kRel: Math.round(rel), kArc: (kDiff / 360 * C).toFixed(1) + ' ' + C.toFixed(1), kArcRot: -90 + Math.min(0, rel), kArcCol: kNear ? '#E3CD9A' : 'rgba(255,255,255,.55)',
           kDeg: kDiff + '°', kTurn: kNear ? 'Sedikit lagi ke ' + (rel < 0 ? 'kiri' : 'kanan') : 'Putar ke ' + (rel < 0 ? 'kiri' : 'kanan'),
           kStatus: kOk ? 'Sudah menghadap kiblat' : 'Putar ' + kDiff + '° ke ' + (rel < 0 ? 'kiri' : 'kanan'),
-          kHint: kOk ? 'Ka\'bah tepat di depanmu. Silakan sholat.' : s.compass ? 'Putar badan pelan-pelan, ikuti panah' : 'Putar lingkaran dengan jari sampai U menunjuk utara',
-          kBtnOn: !s.compass, kLive: s.compass, kNoComp: s.kNoComp && !s.compass,
-          kMode: s.compass ? 'Kompas aktif' : 'Mode manual', kModeDot: s.compass ? '#7FD3A8' : '#C9D1E8',
-          qiblaDeg: qibla, qiblaName: P8[Math.round(qibla / 45) % 8], kCity: city, kKm: '±' + km.toLocaleString('id-ID'), kGuide: guide,
+          kHint: s.compass && !s.kGot ? 'Pegang HP datar sebentar…' : !s.compass && s.kAsk ? 'Izinkan kompas agar arah ikut gerakan HP' : kOk ? 'Ka\'bah tepat di depanmu. Silakan sholat.' : s.compass ? 'Putar badan pelan-pelan, ikuti panah' : 'Putar lingkaran dengan jari sampai U menunjuk utara',
+          kWait: s.compass && !s.kGot, kAskOn: !s.compass && s.kAsk, kArrowOn: !kOk && kInfo,
+          kNoComp: s.kNoComp && !s.compass, kInfoOn: kInfo,
+          kMode: s.compass ? (s.kGot ? 'Kompas aktif' : 'Mencari arah…') : s.kAsk ? 'Kompas belum aktif' : 'Mode manual', kModeDot: s.compass ? (s.kGot ? '#7FD3A8' : '#E3CD9A') : s.kAsk ? '#E3CD9A' : '#C9D1E8',
+          kSwitch: s.compass ? 'Putar manual' : s.kAsk ? 'Manual' : 'Pakai kompas', kSwitchAct: () => { if (s.compass || s.kAsk) { this.stopCompass(); set({ compass: false, kAsk: false, kNoComp: false }); } else this.startCompass(); },
+          qiblaDeg: qibla, qiblaName: P8[Math.round(qibla / 45) % 8], kCard: card[0], kCardCap: card[0][0].toUpperCase() + card[0].slice(1), kQx: (42 + 30 * Math.sin(qibla * Math.PI / 180)).toFixed(1), kQy: (42 - 30 * Math.cos(qibla * Math.PI / 180)).toFixed(1), kWx: (42 + 30 * Math.sin(card[1] * Math.PI / 180)).toFixed(1), kWy: (42 - 30 * Math.cos(card[1] * Math.PI / 180)).toFixed(1), kKx: (42 + 34 * Math.sin(qibla * Math.PI / 180) - 5).toFixed(1), kKy: (42 - 34 * Math.cos(qibla * Math.PI / 180) - 5).toFixed(1), kRoseRot: qibla, kOffArc: (Math.abs(off) / 360 * 2 * Math.PI * 22).toFixed(1) + ' 200', kOffRot: -90 + Math.min(card[1], qibla), kOffTxt: Math.abs(off) < 3 ? 'lurus' : Math.abs(off) + '° ' + (off > 0 ? 'ke kanan' : 'ke kiri'), kCity: city, kKm: '±' + km.toLocaleString('id-ID'), kGuide: guide,
           qiblaLine: city + ' · ' + qibla + '° dari utara · ±' + km.toLocaleString('id-ID') + " km ke Ka'bah",
           compassBtn: s.compass ? 'Matikan kompas' : 'Pakai kompas HP', kOpenLoc: () => set({ sheet: 'loc' }) };
       })(),
