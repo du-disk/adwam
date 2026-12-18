@@ -54,6 +54,21 @@ interface ApiEdition {
   ayahs: ApiAyah[]
 }
 
+// Preview builds (VITE_PREVIEW_QURAN=1) carry a few sample surahs, because the preview
+// sandbox cannot reach the Quran servers. Normal builds have no such file.
+type PreviewSurah = { ayahs: Ayah[]; kem: string[]; tafsir: string[] }
+const PREVIEW_FILES = import.meta.glob('../content/previewQuran.json', { import: 'default' })
+let previewData: Promise<Record<string, PreviewSurah> | null> | null = null
+function previewSurah(n: number): Promise<PreviewSurah | null> {
+  const f = import.meta.env.VITE_PREVIEW_QURAN ? Object.values(PREVIEW_FILES)[0] : undefined
+  if (!f) return Promise.resolve(null)
+  previewData ||= (f() as Promise<Record<string, PreviewSurah>>).catch(() => null)
+  return previewData.then((d) => d?.[String(n)] ?? null)
+}
+function previewNames(): Promise<string[] | null> {
+  return previewSurah(0).then(() => (previewData ? previewData.then((d) => (d as unknown as { names?: string[] })?.names ?? null) : null))
+}
+
 const MEM = new Map<number, SurahText>()
 const INFLIGHT = new Map<number, Promise<SurahText>>()
 
@@ -82,6 +97,8 @@ export function fetchSurah(n: number): Promise<SurahText> {
 async function loadSurah(n: number): Promise<SurahText> {
   const cached = await db.surahs.get(n)
   if (cached) return cached
+  const pv = await previewSurah(n)
+  if (pv) { const sp = { number: n, ayahs: pv.ayahs }; await db.surahs.put(sp); return sp }
   const res = await fetch(`${API}/surah/${n}/editions/quran-uthmani,quran-tajweed,id.indonesian,en.transliteration`)
   if (!res.ok) throw new Error(`Gagal memuat surat (${res.status})`)
   const json = (await res.json()) as { data: ApiEdition[] }
@@ -147,6 +164,8 @@ export function juzOf(global: number) {
 export async function fetchSurahNames(): Promise<string[]> {
   const cached = await getMeta<string[] | null>('surah-names', null)
   if (cached?.length === 114) return cached
+  const pn = await previewNames()
+  if (pn?.length === 114) return pn
   const res = await fetch(`${API}/surah`)
   if (!res.ok) throw new Error('names ' + res.status)
   const json = (await res.json()) as { data: { number: number; name: string }[] }
@@ -188,6 +207,8 @@ function listOf(n: number, rec: Record<string, string> | undefined): string[] {
 
 /** Cache both the Kemenag Arabic text and the tafsir from one download. */
 async function loadKemenag(n: number): Promise<{ text: string[]; tafsir: string[] }> {
+  const pv = await previewSurah(n)
+  if (pv) return { text: pv.kem, tafsir: pv.tafsir }
   const json = await fetchKemenagJson(n)
   const s = json[String(n)]
   const text = listOf(n, s?.text), tafsir = listOf(n, s?.tafsir?.id?.kemenag?.text)
