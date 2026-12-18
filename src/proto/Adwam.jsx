@@ -88,7 +88,7 @@ export default class Adwam extends DCLogic {
       y: 0, sheet: null, rule: null, word: '', tafsir: {}, seen: {}, playAyat: null,
       navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, flipped: false,
       sunTab: 0, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
-      sView: 'jadwal', heading: 0, kAnim: false, compass: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
+      sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
       seg: 1, toast: '', toastOn: false, coinKey: false, cofIdx: 1,
       lessonId: null, quizSet: [], t0: 0, lessonTime: '0:00', surahN: 1, surahData: null, names: null, locBusy: false };
     this.reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -112,6 +112,9 @@ export default class Adwam extends DCLogic {
     history.replaceState({ adwam: this.viewKey(this.state), i: 0, top: 0 }, '');
   }
   componentDidUpdate(pp, ps) {
+    const inK = (x) => x.tab === 'sholat' && x.sView === 'kiblat';
+    if (inK(this.state) && !inK(ps)) this.startCompass(true);
+    else if (!inK(this.state) && inK(ps) && this.state.compass) { this.stopCompass(); this.setState({ compass: false }); }
     if (ps.pg !== this.state.pg && this.state.qView === 'surah' && this.state.surahData && this.pageFirst) { const a = this.pageFirst[this.state.pg || 0]; if (a) this.saveReadPos(a); }
     const a = JSON.stringify(this.viewKey(ps)), b = JSON.stringify(this.viewKey(this.state));
     if (a === b) return;
@@ -498,20 +501,50 @@ export default class Adwam extends DCLogic {
       setTimeout(() => mr.state === 'recording' && mr.stop(), 20000);
     } catch (e) { this.setState({ recording: false }); this.toastMsg('Mikrofon belum diizinkan. Izinkan di pengaturan browser.'); }
   }
-  startCompass() {
-    if (this.state.compass) { this.stopCompass(); this.setState({ compass: false }); return; }
-    const on = (e) => { const h = typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : e.absolute && e.alpha != null ? 360 - e.alpha : null; if (h == null) return; this.gotHeading = true; this.setState({ heading: Math.round(h) % 360, kAnim: false }); };
+  startCompass(quiet) {
+    if (this.state.compass) { if (quiet) return; this.stopCompass(); this.setState({ compass: false }); return; }
+    // Smooth the raw heading and keep it continuous (no 359 -> 0 jump), so the dial never spins the long way round.
+    const on = (e) => {
+      const h = typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : e.absolute && e.alpha != null ? 360 - e.alpha : null;
+      if (h == null) return; this.gotHeading = true;
+      const prev = this.state.hCont, dl = ((h - prev) % 360 + 540) % 360 - 180;
+      const hCont = prev + dl * 0.35, heading = Math.round(((hCont % 360) + 360) % 360) % 360;
+      this.kAlignFeedback(heading);
+      this.setState({ heading, hCont, kAnim: false, kNoComp: false });
+    };
     const begin = () => {
       this.compassFn = on; this.gotHeading = false;
       window.addEventListener('deviceorientationabsolute', on); window.addEventListener('deviceorientation', on);
       this.setState({ compass: true });
-      setTimeout(() => { if (!this.gotHeading && this.state.compass) { this.stopCompass(); this.setState({ compass: false }); this.toastMsg('Kompas tidak tersedia di perangkat ini. Geser slider sesuai arah HP.'); } }, 2500);
+      setTimeout(() => {  if (!this.gotHeading && this.state.compass) { this.stopCompass(); this.setState({ compass: false, kNoComp: true }); if (!quiet) this.toastMsg('Kompas tidak terbaca di perangkat ini. Putar lingkaran dengan jari.'); } }, 2500);
     };
     const DOE = window.DeviceOrientationEvent;
-    if (DOE && typeof DOE.requestPermission === 'function') DOE.requestPermission().then((r) => r === 'granted' ? begin() : this.toastMsg('Izin kompas ditolak')).catch(() => this.toastMsg('Izin kompas ditolak'));
-    else if (DOE) begin(); else this.toastMsg('Kompas tidak tersedia di perangkat ini');
+    if (DOE && typeof DOE.requestPermission === 'function') { if (quiet) { DOE.requestPermission().then((r) => { if (r === 'granted' && !this.state.compass) begin(); }).catch(() => {}); return; } DOE.requestPermission().then((r) => r === 'granted' ? begin() : this.toastMsg('Izin kompas ditolak')).catch(() => this.toastMsg('Izin kompas ditolak')); }
+    else if (DOE) begin(); else { this.setState({ kNoComp: true }); if (!quiet) this.toastMsg('Kompas tidak tersedia di perangkat ini'); }
   }
   stopCompass() { if (this.compassFn) { window.removeEventListener('deviceorientationabsolute', this.compassFn); window.removeEventListener('deviceorientation', this.compassFn); this.compassFn = null; } }
+  /** One short buzz when the phone comes onto the qibla (not on every reading while it stays there). */
+  kAlignFeedback(heading) {
+    const q = this.kQibla; if (q == null) return;
+    const diff = Math.abs(((q - heading + 540) % 360) - 180);
+    if (diff <= 4 && !this.kWasOk) { this.kWasOk = true; vibrate([18, 60, 18]); }
+    else if (diff > 8) this.kWasOk = false;
+  }
+  kDown(e) {
+    if (this.state.compass) return;
+    const r = e.currentTarget.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    this.kDrag = { cx, cy, a0: Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI, h0: this.state.hCont };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+  }
+  kMove(e) {
+    const k = this.kDrag; if (!k) return;
+    const a = Math.atan2(e.clientY - k.cy, e.clientX - k.cx) * 180 / Math.PI;
+    let dl = a - k.a0; dl = ((dl % 360) + 540) % 360 - 180; k.a0 = a; k.h0 -= dl;
+    const heading = Math.round(((k.h0 % 360) + 360) % 360) % 360;
+    this.kAlignFeedback(heading);
+    this.setState({ hCont: k.h0, heading, kAnim: false });
+  }
+  kUp() { this.kDrag = null; }
   locate() {
     if (!navigator.geolocation) { this.toastMsg('Lokasi tidak didukung di perangkat ini'); return; }
     this.setState({ locBusy: true });
@@ -674,15 +707,26 @@ export default class Adwam extends DCLogic {
       isJadwal: s.sView === 'jadwal', isKiblat: s.sView === 'kiblat', isTasbih: s.sView === 'tasbih', isPP: s.sView === 'pp', openPP: sv('pp'),
       openKiblat: sv('kiblat'), openTasbih: sv('tasbih'), backJadwal: () => { this.stopCompass(); set({ compass: false }); this.back(() => sv('jadwal')()); },
       ...(() => {
-        const kDiff = Math.abs(((qibla - s.heading + 540) % 360) - 180), kOk = kDiff <= 4, kRight = ((qibla - s.heading + 360) % 360) < 180;
-        return { heading: s.heading, dialRot: -s.heading, dialEase: s.kAnim ? '1.1s cubic-bezier(.3,1.2,.4,1)' : s.compass ? '.25s linear' : '.12s linear',
-          onHeading: (e) => set({ heading: Number(e.target.value), kAnim: false }),
+        this.kQibla = qibla;
+        const rel = ((qibla - s.heading + 540) % 360) - 180, kDiff = Math.abs(Math.round(rel)), kOk = kDiff <= 4, kNear = kDiff <= 20;
+        const C = 2 * Math.PI * 118, P8 = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'];
+        const card = [['utara', 0], ['timur', 90], ['selatan', 180], ['barat', 270], ['utara', 360]].reduce((m, x) => Math.abs(qibla - x[1]) < Math.abs(qibla - m[1]) ? x : m);
+        const off = qibla - card[1];
+        const guide = Math.abs(off) < 3 ? 'Hadap lurus ke ' + card[0] + '.' : 'Hadap ke ' + card[0] + ', lalu serong ' + Math.abs(off) + '° ke ' + (off > 0 ? 'kanan' : 'kiri') + '.';
+        return { heading: s.heading, dialRot: -s.hCont, dialEase: s.kAnim ? '1.1s cubic-bezier(.3,1.2,.4,1)' : this.kDrag ? '0s' : s.compass ? '.2s linear' : '.12s linear',
+          kDown: (e) => this.kDown(e), kMove: (e) => this.kMove(e), kUp: () => this.kUp(),
           autoKiblat: () => this.startCompass(),
           kBg: kOk ? 'radial-gradient(circle at 50% 30%, #4A7E6C, #24443B)' : 'radial-gradient(circle at 50% 30%, #3E4A57, #222A33)', kPointer: kOk ? '#E3CD9A' : '#FFFFFF', kCls: kOk ? 'pop' : '', kFg: kOk ? '#0A4536' : '#101814',
-          kStatus: kOk ? 'Kamu sudah menghadap kiblat' : 'Putar ' + kDiff + '° ke ' + (kRight ? 'kanan' : 'kiri'),
-          qiblaDeg: qibla, qiblaLine: city + ' · ' + qibla + '° dari utara · ±' + km.toLocaleString('id-ID') + " km ke Ka'bah",
-          headingLabel: (s.compass ? 'Arah HP dari kompas: ' : 'Arah HP (geser manual): ') + s.heading + '°', compassBtn: s.compass ? 'Matikan kompas' : 'Pakai kompas HP',
-          compassNote: 'Arah dibaca dari kompas HP. Jauhkan HP dari benda logam agar akurat. Bila kompas tidak ada, geser slider sesuai arah HP.' };
+          kOk, kNotOk: !kOk, kLeft: !kOk && rel < 0, kRight: !kOk && rel > 0,
+          kRel: Math.round(rel), kArc: (kDiff / 360 * C).toFixed(1) + ' ' + C.toFixed(1), kArcRot: -90 + Math.min(0, rel), kArcCol: kNear ? '#E3CD9A' : 'rgba(255,255,255,.55)',
+          kDeg: kDiff + '°', kTurn: kNear ? 'Sedikit lagi ke ' + (rel < 0 ? 'kiri' : 'kanan') : 'Putar ke ' + (rel < 0 ? 'kiri' : 'kanan'),
+          kStatus: kOk ? 'Sudah menghadap kiblat' : 'Putar ' + kDiff + '° ke ' + (rel < 0 ? 'kiri' : 'kanan'),
+          kHint: kOk ? 'Ka\'bah tepat di depanmu. Silakan sholat.' : s.compass ? 'Putar badan pelan-pelan, ikuti panah' : 'Putar lingkaran dengan jari sampai U menunjuk utara',
+          kBtnOn: !s.compass, kLive: s.compass, kNoComp: s.kNoComp && !s.compass,
+          kMode: s.compass ? 'Kompas aktif' : 'Mode manual', kModeDot: s.compass ? '#7FD3A8' : '#C9D1E8',
+          qiblaDeg: qibla, qiblaName: P8[Math.round(qibla / 45) % 8], kCity: city, kKm: '±' + km.toLocaleString('id-ID'), kGuide: guide,
+          qiblaLine: city + ' · ' + qibla + '° dari utara · ±' + km.toLocaleString('id-ID') + " km ke Ka'bah",
+          compassBtn: s.compass ? 'Matikan kompas' : 'Pakai kompas HP', kOpenLoc: () => set({ sheet: 'loc' }) };
       })(),
       ...(() => {
         const dz = d.content.filter((c) => c.kind === 'dzikir' && c.group === 'bada-sholat').map((c) => ({ ar: c.arabic, lat: c.latin, mean: c.translation, target: c.data.count }));
