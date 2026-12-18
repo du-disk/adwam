@@ -10,6 +10,7 @@ import { useAuth } from '../state/auth'
 import { useSettings } from '../state/settings'
 import Adwam from './Adwam.jsx'
 import { Frame } from './Frame'
+import { Coach } from './Coach'
 import './proto.css'
 
 function mondayOf(d: Date) {
@@ -75,6 +76,7 @@ export default function Live() {
   return (
     <Frame>
       <Adwam d={d} />
+      <Coach />
     </Frame>
   )
 }

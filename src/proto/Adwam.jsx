@@ -108,7 +108,7 @@ export default class Adwam extends DCLogic {
     stopAudio();
     if (this.hIdx > 0) history.back(); else fallback();
   }
-  componentWillUnmount() { cancelAnimationFrame(this.craf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); this.stopCompass(); stopAudio(); }
+  componentWillUnmount() { cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); this.stopCompass(); stopAudio(); }
   viewKey(s) { return { tab: s.tab, bView: s.bView, qView: s.qView, sView: s.sView, seg: s.seg, surahN: s.surahN }; }
   seGo(key, action, dstKey) {
     if (this.seBusy) return;
@@ -226,21 +226,102 @@ export default class Adwam extends DCLogic {
   // ---- page turning for the paged mushaf (RTL book: drag to the right turns to the next page).
   // While dragging, the page is moved directly on the DOM so it follows the finger without re-rendering.
   pgPaint(rot, anim, after) {
+    if (!this.reduce && this.curlBuild()) return this.curlPaint(rot, anim, after);
     const el = this.topPageEl, ts = this.topShadeEl, us = this.underShadeEl;
-    const tr = anim ? 'transform .42s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .42s cubic-bezier(.22,.75,.25,1)' : 'none';
+    const tr = anim ? 'transform .34s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .34s cubic-bezier(.22,.75,.25,1)' : 'none';
     const prog = Math.min(1, Math.abs(rot) / 180);
     if (el) { el.style.transition = tr; el.style.transform = 'rotateY(' + rot.toFixed(1) + 'deg)'; }
     // past 90 degrees we see the back of the sheet: plain paper instead of mirrored text
     const bk = this.topBackEl, past = Math.abs(rot) > 90;
     if (bk) {
-      if (anim) { const from = bk.style.opacity === '1', to = past; if (from !== to) { bk.style.transition = 'opacity 0s linear .21s'; } else bk.style.transition = 'none'; }
+      if (anim) { const from = bk.style.opacity === '1', to = past; if (from !== to) { bk.style.transition = 'opacity 0s linear .17s'; } else bk.style.transition = 'none'; }
       else bk.style.transition = 'none';
       bk.style.opacity = past ? '1' : '0';
     }
     if (ts) { ts.style.transition = ot; ts.style.opacity = (Math.sin(Math.min(180, Math.abs(rot)) * Math.PI / 180) * 0.55).toFixed(3); }
     if (us) { us.style.transition = ot; us.style.opacity = ((1 - prog) * 0.5).toFixed(3); }
     clearTimeout(this.pgT);
-    if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 430 : 0);
+    if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 350 : 0);
+  }
+  // ---- paper curl: the turning page is cut into vertical strips chained from the spine (right)
+  // to the free edge (left). Each strip bends a little more than the one before, so the sheet
+  // curves like real paper while it turns, and every strip shows plain paper on its back.
+  curlBuild() {
+    const src = this.topPageEl;
+    if (!src || !src.parentElement) return false;
+    if (this.curl && this.curl.src === src && this.curl.box.isConnected) return true;
+    this.curlDrop();
+    const page = src.firstElementChild; if (!page) return false;
+    const Wd = src.offsetWidth, Hd = src.offsetHeight; if (!Wd || !Hd) return false;
+    const N = 14, w = Wd / N;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;z-index:2';
+    const strips = []; let parent = box;
+    for (let k = 0; k < N; k++) {
+      const st = document.createElement('div');
+      st.style.cssText = 'position:absolute;top:0;height:' + Hd + 'px;width:' + (w + 0.6) + 'px;left:' + (k === 0 ? Wd - w : -w) + 'px;transform-origin:right center;transform-style:preserve-3d;will-change:transform';
+      const front = document.createElement('div');
+      front.style.cssText = 'position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden';
+      const clone = page.cloneNode(true);
+      clone.style.width = Wd + 'px'; clone.style.right = 'auto'; clone.style.left = -(Wd - (k + 1) * w) + 'px';
+      clone.style.boxShadow = 'none';
+      const shade = document.createElement('div');
+      shade.style.cssText = 'position:absolute;inset:0';
+      front.append(clone, shade);
+      const back = document.createElement('div');
+      back.style.cssText = 'position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#F4EBD6';
+      const bshade = document.createElement('div');
+      bshade.style.cssText = 'position:absolute;inset:0';
+      back.append(bshade);
+      st.append(front, back);
+      parent.append(st); parent = st;
+      strips.push({ st, shade, bshade });
+    }
+    src.parentElement.append(box);
+    src.style.visibility = 'hidden';
+    this.curl = { src, box, strips, rot: null };
+    return true;
+  }
+  curlDrop() {
+    if (!this.curl) return;
+    cancelAnimationFrame(this.curlRaf);
+    this.curl.box.remove();
+    if (this.curl.src) this.curl.src.style.visibility = '';
+    this.curl = null;
+  }
+  curlSet(rot) {
+    const c = this.curl, N = c.strips.length;
+    // most bend half-way through the turn, none when the page lies flat
+    const bend = Math.sin(Math.min(180, Math.max(0, rot)) * Math.PI / 180) * 75;
+    let prev = 0, prevDark = null;
+    const dark = (a) => 1 - Math.abs(Math.cos(a * Math.PI / 180));
+    c.strips.forEach((sp, k) => {
+      const t = k / (N - 1), ang = Math.min(180, Math.max(0, rot + bend * (Math.pow(t, 1.7) - 0.35)));
+      sp.st.style.transform = 'rotateY(' + (ang - prev).toFixed(2) + 'deg)';
+      // light falls from the front: shade each strip with a gradient from its right edge to its left
+      // edge so the paper looks smoothly curved, not banded
+      const d0 = prevDark === null ? dark(ang) : prevDark, d1 = dark(ang);
+      sp.shade.style.background = 'linear-gradient(270deg, rgba(60,40,10,' + (d0 * 0.5).toFixed(3) + '), rgba(60,40,10,' + (d1 * 0.5).toFixed(3) + '))';
+      sp.bshade.style.background = 'linear-gradient(90deg, rgba(60,40,10,' + (d0 * 0.32).toFixed(3) + '), rgba(60,40,10,' + (d1 * 0.32).toFixed(3) + '))';
+      prev = ang; prevDark = d1;
+    });
+    const us = this.underShadeEl, prog = Math.min(1, Math.abs(rot) / 180);
+    if (us) { us.style.transition = 'none'; us.style.opacity = ((1 - prog) * 0.5).toFixed(3); }
+    c.rot = rot;
+  }
+  curlPaint(rot, anim, after) {
+    const c = this.curl;
+    cancelAnimationFrame(this.curlRaf); clearTimeout(this.pgT);
+    const done = () => { if (after) after(); };
+    if (!anim || c.rot === null) { this.curlSet(rot); if (!anim) { if (after) this.pgT = setTimeout(done, 0); return; } }
+    const from = c.rot, t0 = performance.now(), D = 340;
+    const ease = (x) => 1 - Math.pow(1 - x, 3);
+    const step = (now) => {
+      const x = Math.min(1, (now - t0) / D);
+      this.curlSet(from + (rot - from) * ease(x));
+      if (x < 1) this.curlRaf = requestAnimationFrame(step); else done();
+    };
+    this.curlRaf = requestAnimationFrame(step);
   }
   pgNudge(px, anim) {
     const el = this.topPageEl; if (!el) return;
@@ -251,7 +332,7 @@ export default class Adwam extends DCLogic {
     const pg = this.state.pg || 0;
     this.pgPaint(dir > 0 ? (commit ? 180 : 0) : (commit ? 0 : 90), true, () => {
       this.pgBusy = false;
-      this.setState(commit ? { pg: pg + dir, pgDir: 0, mSel: null } : { pgDir: 0 });
+      this.setState(commit ? { pg: pg + dir, pgDir: 0, mSel: null } : { pgDir: 0 }, () => requestAnimationFrame(() => this.curlDrop()));
     });
   }
   turnPage(dir) {
@@ -263,41 +344,50 @@ export default class Adwam extends DCLogic {
   }
   pgDown(e) {
     if (this.pgBusy || (e.button !== undefined && e.button > 0)) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    this.pd = { x: e.clientX, y: e.clientY, t: Date.now(), mode: null, el: e.currentTarget, id: e.pointerId, rx: (e.clientX - r.left) / r.width };
+    const r = e.currentTarget.getBoundingClientRect(), now = performance.now();
+    this.pd = { x: e.clientX, y: e.clientY, t: now, mode: null, el: e.currentTarget, id: e.pointerId, rx: (e.clientX - r.left) / r.width, hist: [[now, 0]] };
   }
   pgMove(e) {
     const p = this.pd; if (!p) return;
     const k = this.rootEl ? this.rootEl.getBoundingClientRect().width / (this.rootEl.offsetWidth || 390) : 1;
     const dx = (e.clientX - p.x) / k, dy = (e.clientY - p.y) / k;
     if (!p.mode) {
-      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      // lock to a horizontal drag early: 6px and more sideways than up/down
+      if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy)) {
         p.mode = 'h'; try { p.el.setPointerCapture(p.id); } catch { /* ignore */ }
         const pg = this.state.pg || 0, total = this.pgTotal || 1, dir = dx > 0 ? 1 : -1;
-        p.dir = (dir > 0 && pg < total - 1) || (dir < 0 && pg > 0) ? dir : 0; p.x0 = dx;
+        p.dir = (dir > 0 && pg < total - 1) || (dir < 0 && pg > 0) ? dir : 0;
         if (p.dir) this.setState({ pgDir: p.dir, mSel: null });
-      } else if (Math.abs(dy) > 10) { this.pd = null; return; } else return;
+      } else if (Math.abs(dy) > 18) { p.mode = 'v'; return; } else return;
     }
+    if (p.mode !== 'h') return;
     p.dx = dx;
+    const now = performance.now();
+    p.hist.push([now, dx]); while (p.hist.length > 2 && now - p.hist[0][0] > 100) p.hist.shift();
     const W = this.bookW || 350;
     if (!p.dir) { this.pgNudge(dx * 0.18, false); return; }
-    const prog = Math.max(0, Math.min(1, (dx * p.dir) / (W * 0.95)));
+    // the page follows the finger 1:1 (edge under the finger), not slower
+    const prog = Math.max(0, Math.min(1, (dx * p.dir) / (W * 0.8)));
     this.pgPaint(p.dir > 0 ? prog * 180 : 90 - prog * 90, false);
   }
   pgUp() {
     const p = this.pd; this.pd = null;
     if (!p) return;
+    try { p.el.releasePointerCapture(p.id); } catch { /* ignore */ }
     if (p.mode !== 'h') {
       // a tap near the outer edges turns the page, like a book
-      if (Date.now() - p.t < 350 && (p.rx < 0.16 || p.rx > 0.9)) { this.pgDragged = true; setTimeout(() => { this.pgDragged = false; }, 60); this.turnPage(p.rx < 0.16 ? 1 : -1); }
+      if (!p.mode && performance.now() - p.t < 350 && (p.rx < 0.2 || p.rx > 0.86)) { this.pgDragged = true; setTimeout(() => { this.pgDragged = false; }, 60); this.turnPage(p.rx < 0.2 ? 1 : -1); }
       return;
     }
     this.pgDragged = true; setTimeout(() => { this.pgDragged = false; }, 60);
     if (!p.dir) { this.pgNudge(0, true); return; }
-    const W = this.bookW || 350, dx = (p.dx || 0) * p.dir, v = dx / Math.max(1, Date.now() - p.t);
+    const W = this.bookW || 350, dx = (p.dx || 0) * p.dir;
+    // speed over the last ~100ms, so a short quick flick counts even after a slow start
+    const h0 = p.hist[0], h1 = p.hist[p.hist.length - 1], v = ((h1[1] - h0[1]) * p.dir) / Math.max(1, h1[0] - h0[0]);
+    const commit = v > 0.25 || (dx > W * 0.18 && v > -0.15);
     this.pgBusy = true;
-    this.pgFinish(p.dir, dx > W * 0.25 || v > 0.4);
-    if (dx > W * 0.25 || v > 0.4) vibrate(5);
+    this.pgFinish(p.dir, commit);
+    if (commit) vibrate(5);
   }
   /** Remember where the reader is: the first ayah at the top of the screen (list modes). */
   trackReading() {
@@ -685,7 +775,7 @@ export default class Adwam extends DCLogic {
           modes: M.map((m, i) => ({ label: m[1], icon: m[2], fg: i === mi ? '#0E5E4A' : '#5B6660', go: () => { if (i === mi) return; vib(4); setS({ readMode: m[0] }); set({ mSel: null }); if (this.el) this.el.scrollTop = 0; } })),
           modeX: 'calc(' + mi + ' * 100%)', modeHint: HINT[mode],
           mBelajar: mode === 'belajar', mMushaf: mode === 'mushaf', notMushaf: mode !== 'mushaf', toolsOn: !!s.mTools, toolsFg: s.mTools ? '#0E5E4A' : '#101814', toggleTools: () => { vib(4); set({ mTools: !s.mTools }); },
-          bookH: 'calc(var(--adwam-h, 844px) - ' + (s.mTools ? 300 : 250) + 'px)', mHafalan: mode === 'hafalan', mTerjemah: mode === 'terjemah', showAyat: !!sd,
+          bookH: 'calc(var(--adwam-h, 844px) - ' + (s.mTools ? 300 : 250) + 'px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))', mHafalan: mode === 'hafalan', mTerjemah: mode === 'terjemah', showAyat: !!sd,
           arSmaller: () => { vib(4); setS({ arabicSize: Math.max(22, (st.arabicSize || 30) - 2) }); }, arBigger: () => { vib(4); setS({ arabicSize: Math.min(44, (st.arabicSize || 30) + 2) }); },
           hafalN, hafalPct: sd ? (hafalN / sd.ayahs.length * 100) + '%' : '0%', hfAllLabel: s.hfShow ? 'Samarkan semua' : 'Tampilkan semua', hfAll: () => { vib(4); set({ hfShow: !s.hfShow, peek: {} }); },
           hasSel: !!selA, selNo: selA ? selA.numberInSurah : '', selTr: selA ? selA.translation : '',
@@ -756,7 +846,7 @@ export default class Adwam extends DCLogic {
       readCount: sd ? Math.max(readCount, s.sheet === 'result' ? sInfo[2] : 0) : 0, tajwidSeen: Object.keys(s.seen).length,
       showPlayer: isSurah && s.playAyat !== null, playerText: s.playAyat === 'all' ? 'semua ayat' : 'ayat ' + ((s.playAyat || 0) + 1), stopAyat: () => { stopAudio(); set({ playAyat: null }); },
       sheetRule: s.sheet === 'rule', sheetResult: s.sheet === 'result', sheetCoffee: s.sheet === 'coffee', sheetLoc: s.sheet === 'loc', sheetQari: s.sheet === 'qari',
-      openQari: () => { vib(5); set({ sheet: 'qari' }); }, sheetSound: s.sheet === 'sound', openSound: () => { vib(5); set({ sheet: 'sound' }); }, soundShort: soundById(st.notifSound).name, soundNote: isNative ? 'Dipakai untuk pengingat sholat di HP ini. Ketuk putar untuk mendengar.' : 'Berlaku di aplikasi Android. Di website, bunyi notifikasi mengikuti browser.',
+      openQari: () => { vib(5); set({ sheet: 'qari' }); }, replayCoach: () => { vib(5); setS({ coachSeen: {} }); toast('Panduan muncul lagi di Beranda dan mushaf'); }, sheetSound: s.sheet === 'sound', openSound: () => { vib(5); set({ sheet: 'sound' }); }, soundShort: soundById(st.notifSound).name, soundNote: isNative ? 'Dipakai untuk pengingat sholat di HP ini. Ketuk putar untuk mendengar.' : 'Berlaku di aplikasi Android. Di website, bunyi notifikasi mengikuti browser.',
       sounds: SOUNDS.map((so) => { const on = so.id === soundById(st.notifSound).id, pl = s.qariPlay === 'snd:' + so.id; return { name: so.name, desc: so.desc + (so.credit ? ' · ' + so.credit : ''), bg: on ? '#F1F7F4' : '#FFFFFF', ring: on ? '#0E5E4A' : '#C9D6CF', dot: on ? '#0E5E4A' : 'transparent', playBg: pl ? '#0E5E4A' : '#F3F3EF', playFg: pl ? '#FFFFFF' : '#0E5E4A', icon: pl ? 'M7 5h4v14H7zM13 5h4v14h-4z' : so.file ? 'M8 5v14l11-7z' : 'M7 4h10v16H7zM4 8v8M20 8v8', sampleLabel: 'Contoh ' + so.name, pick: () => { vib(6); setS({ notifSound: so.id }); toast('Suara pengingat: ' + so.name); }, sample: () => { if (!so.file) { stopAudio(); set({ qariPlay: null }); if (so.vibrate) { if (navigator.vibrate) navigator.vibrate([0, 400, 200, 400]); toast('Bergetar saat waktu sholat'); } else toast('Tanpa suara dan getar'); return; } if (pl) { stopAudio(); set({ qariPlay: null }); return; } set({ qariPlay: 'snd:' + so.id }); playAudio(import.meta.env.BASE_URL + 'sounds/' + so.file, () => { if (this.state.qariPlay === 'snd:' + so.id) this.setState({ qariPlay: null }); }); } }; }), qariShort: (QARI.find((q) => q.id === (st.qari || 'ar.alafasy')) || QARI[0]).name.split(' ').slice(-1)[0],
       qaris: QARI.map((q) => { const on = q.id === (st.qari || 'ar.alafasy'), pl = s.qariPlay === q.id; return { name: q.name, bg: on ? '#F1F7F4' : '#FFFFFF', ring: on ? '#0E5E4A' : '#C9D6CF', dot: on ? '#0E5E4A' : 'transparent', playBg: pl ? '#0E5E4A' : '#F3F3EF', playFg: pl ? '#FFFFFF' : '#0E5E4A', icon: pl ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z', sampleLabel: 'Contoh suara ' + q.name, pick: () => { vib(6); setS({ qari: q.id }); toast('Qari: ' + q.name); }, sample: () => { if (pl) { stopAudio(); set({ qariPlay: null }); return; } set({ qariPlay: q.id }); playAudio(ayahAudio(1, q.id), () => { if (this.state.qariPlay === q.id) this.setState({ qariPlay: null }); }).then((au) => { if (!au) toast('Audio butuh internet'); }); } }; }), rule: R(s.rule), sheetWord: s.word,
       sheetY: s.sheet ? '0%' : '115%', dimOpacity: s.sheet ? 1 : 0, dimEvents: s.sheet ? 'auto' : 'none', closeSheet: () => { if (s.qariPlay) { stopAudio(); } set({ sheet: null, qariPlay: null }); },
