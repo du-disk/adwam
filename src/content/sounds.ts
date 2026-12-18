@@ -17,7 +17,36 @@ export interface NotifSound {
   source?: string
 }
 
-export const ADZAN_SOUNDS: NotifSound[] = []
+/** Free-licensed recordings from Wikimedia Commons (credits also in public/sounds/CREDITS.md). */
+export const ADZAN_SOUNDS: NotifSound[] = [
+  {
+    id: 'adzan-aaqib',
+    name: 'Adzan · Aaqib Azeez',
+    desc: '1 menit 27 detik',
+    file: 'adzan_aaqib.mp3',
+    vibrate: true,
+    credit: 'rekaman Atcovi, CC0',
+    source: 'https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3',
+  },
+  {
+    id: 'adzan-adam',
+    name: 'Adzan · rekaman Adam',
+    desc: '2 menit 34 detik',
+    file: 'adzan_adam.mp3',
+    vibrate: true,
+    credit: 'Adam-synagda, CC0',
+    source: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg',
+  },
+  {
+    id: 'adzan-andrewler',
+    name: 'Adzan · rekaman Andrewler',
+    desc: '3 menit 3 detik',
+    file: 'adzan_andrewler.mp3',
+    vibrate: true,
+    credit: 'Andrewler, CC BY-SA 4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Azan.ogg',
+  },
+]
 
 export const SOUNDS: NotifSound[] = [
   ...ADZAN_SOUNDS,
