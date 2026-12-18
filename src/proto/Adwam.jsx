@@ -89,6 +89,7 @@ export default class Adwam extends DCLogic {
     history.replaceState({ adwam: this.viewKey(this.state), i: 0, top: 0 }, '');
   }
   componentDidUpdate(pp, ps) {
+    if (ps.pg !== this.state.pg && this.state.qView === 'surah' && this.state.surahData && this.pageFirst) { const a = this.pageFirst[this.state.pg || 0]; if (a) this.saveReadPos(a); }
     const a = JSON.stringify(this.viewKey(ps)), b = JSON.stringify(this.viewKey(this.state));
     if (a === b) return;
     if (this.fromPop) {
@@ -295,6 +296,23 @@ export default class Adwam extends DCLogic {
     this.pgBusy = true;
     this.pgFinish(p.dir, dx > W * 0.25 || v > 0.4);
     if (dx > W * 0.25 || v > 0.4) vibrate(5);
+  }
+  /** Remember where the reader is: the first ayah at the top of the screen (list modes). */
+  trackReading() {
+    const s = this.state, mode = useSettings.getState().readMode || 'belajar';
+    if (s.tab !== 'quran' || s.qView !== 'surah' || !s.surahData || mode === 'mushaf' || !this.rootEl || !this.el) return;
+    clearTimeout(this.trackT);
+    this.trackT = setTimeout(() => {
+      const top = this.el.getBoundingClientRect().top + 90;
+      const els = this.rootEl.querySelectorAll('[data-ayah]');
+      for (const el of els) { if (el.getBoundingClientRect().bottom > top) { this.saveReadPos(Number(el.getAttribute('data-ayah'))); break; } }
+    }, 500);
+  }
+  saveReadPos(ayah) {
+    const n = this.state.surahN, cur = useSettings.getState().quranLast;
+    if (!ayah || ayah < 1) return;
+    if (cur && cur.surah === n && cur.ayah === ayah - 1) return;
+    useSettings.getState().set({ quranLast: { surah: n, ayah: ayah - 1 } });
   }
   followPage(idx) {
     const p = this.pageOfIdx && this.pageOfIdx[idx];
@@ -537,7 +555,7 @@ export default class Adwam extends DCLogic {
       })(),
       mosqueY: (y * 0.15).toFixed(1),
       setScroll: (el) => { this.el = el; },
-      onScroll: (e) => { const ct = e.currentTarget, v = ct.scrollTop, dy = v - (this.lastY || 0); this.lastY = v; this.atEnd = v + ct.clientHeight >= ct.scrollHeight - 12; if (Math.abs(dy) > 2) this.dir = dy; if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = null; const sst = this.state; this.setState({ y: this.lastY, navMin: this.lastY < 60 || this.atEnd ? false : this.dir > 0 ? true : this.dir < 0 ? false : sst.navMin }); }); },
+      onScroll: (e) => { this.trackReading(); const ct = e.currentTarget, v = ct.scrollTop, dy = v - (this.lastY || 0); this.lastY = v; this.atEnd = v + ct.clientHeight >= ct.scrollHeight - 12; if (Math.abs(dy) > 2) this.dir = dy; if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = null; const sst = this.state; this.setState({ y: this.lastY, navMin: this.lastY < 60 || this.atEnd ? false : this.dir > 0 ? true : this.dir < 0 ? false : sst.navMin }); }); },
       navMax: s.navMin ? '232px' : '310px', navH: s.navMin ? '54px' : '64px',
       toggleFab: () => { vib(8); set({ fab: !s.fab }); }, closeFab: () => set({ fab: false }),
       setRoot: (el) => { this.rootEl = el; }, setLayer: (el) => { this.ml = el; }, rootCls: s.seOn ? 'se' : '',
@@ -634,6 +652,12 @@ export default class Adwam extends DCLogic {
         const mkRow = (no, name, sub, ar, pct, open, se) => ({ no: no, name: name, sub: sub, ar: ar, pct: pct + '%', open: open, se: se || '', badgeBg: pct >= 100 ? '#2F6F5A' : '#F4F6F3', badgeBd: pct >= 100 ? '#2F6F5A' : '#C9D6CF', badgeFg: pct >= 100 ? '#FFFFFF' : '#2F6F5A' });
         const sPct = (n) => { const g0 = globalAyah(n, 1), c = SURAH[n - 1][2]; let r = 0; for (let k = 0; k < c; k++) if (readSet.has(g0 + k)) r++; return Math.round(r / c * 100); };
         if (s.qSeg === 1) return JUZ_START.map((js, i) => { const nx = i < 29 ? JUZ_START[i + 1] : [114, 7]; const endS = nx[1] > 1 ? nx[0] : nx[0] - 1, endA = nx[1] > 1 ? nx[1] - 1 : SURAH[nx[0] - 2][2]; const sub = SURAH[js[0] - 1][0] + ' ' + js[1] + ' – ' + (endS === js[0] ? '' : SURAH[endS - 1][0] + ' ') + endA; return mkRow(i + 1, 'Juz ' + (i + 1) + (i === 29 ? " ('Amma)" : ''), sub, '', Math.round(juzRead[i] / juzSize[i] * 100), () => this.openSurah(js[0], js[1])); });
+        if (s.qSeg === 2) {
+          const fmtD = (t) => { const d = new Date(t); return d.getDate() + ' ' + MON[d.getMonth()]; };
+          const lastRow = st.quranLast ? [mkRow(lastSurah, 'Terakhir dibaca', SURAH[lastSurah - 1][0] + ' ayat ' + nextAyat, names[lastSurah - 1] || '', sPct(lastSurah), () => this.openSurah(lastSurah, nextAyat))] : [];
+          const mine = (st.bookmarks || []).map((b) => mkRow(b.s, SURAH[b.s - 1][0] + ' : ' + b.a, 'Disimpan ' + fmtD(b.t), names[b.s - 1] || '', sPct(b.s), () => this.openSurah(b.s, b.a)));
+          if (mine.length || lastRow.length) return lastRow.concat(mine);
+        }
         if (s.qSeg === 2) return [[2, 255, 'Ayat Kursi', 'Al-Baqarah 255'], [2, 285, 'Penutup Al-Baqarah', 'Al-Baqarah 285 – 286'], [18, 1, 'Awal Al-Kahfi', 'Al-Kahfi 1 – 10'], [67, 1, 'Al-Mulk', '30 ayat']].map((b) => mkRow(b[0], b[2], b[3], names[b[0] - 1] || '', sPct(b[0]), () => this.openSurah(b[0], b[1])));
         return SURAH.map((r, i) => { const n = i + 1, p = sPct(n); return mkRow(n, r[0], (r[3] ? 'Makkiyah' : 'Madaniyah') + ' · ' + r[2] + ' ayat' + (n === lastSurah && p < 100 ? ' · lanjutkan' : ''), names[i] || '', p, () => openSurahSe(n, n === lastSurah ? nextAyat : 1), 'q' + n); }); })(),
       surahAr: names[surahN - 1] || '', surahName: sInfo[0], surahMeta: 'Surat ke-' + surahN + ' · ' + (sInfo[3] ? 'Makkiyah' : 'Madaniyah') + ' · ' + sInfo[2] + ' ayat', surahAyat: sInfo[2],
@@ -681,6 +705,8 @@ export default class Adwam extends DCLogic {
             noAr: String(a.numberInSurah).replace(/[0-9]/g, (dg) => '٠١٢٣٤٥٦٧٨٩'[dg]), arPlain: a.arabic,
             mbg: playing ? 'rgba(127,224,180,.38)' : sel ? 'rgba(184,151,90,.24)' : 'transparent',
             select: () => { if (this.pgDragged) return; vib(4); set({ mSel: sel ? null : i }); },
+            ...(() => { const bms = st.bookmarks || [], on = bms.some((b) => b.s === surahN && b.a === a.numberInSurah); return { bm: on, bmBg: on ? '#FBF1DC' : '#F3F3EF', bmFg: on ? '#A87A1E' : '#5B6660', bmFill: on ? 'currentColor' : 'none', bmLabel: on ? 'Hapus simpanan ayat ' + a.numberInSurah : 'Simpan ayat ' + a.numberInSurah, bmText: on ? 'Tersimpan' : 'Simpan', bmCls: on ? 'pop' : '',
+              bmToggle: () => { vib(on ? 4 : [6, 30, 8]); const rest = bms.filter((b) => !(b.s === surahN && b.a === a.numberInSurah)); setS({ bookmarks: on ? rest : [{ s: surahN, a: a.numberInSurah, t: Date.now() }].concat(rest) }); toast(on ? 'Simpanan dihapus' : sInfo[0] + ' ayat ' + a.numberInSurah + ' disimpan'); } }; })(),
             hafal: hf, hfBg: hf ? '#0E5E4A' : '#F3F3EF', hfFg: hf ? '#FFFFFF' : '#0A4536', hfLabel: hf ? 'Sudah hafal ✓' : 'Tandai hafal',
             toggleHafal: () => { vib(hf ? 4 : [6, 40, 10]); const h = Object.assign({}, st.hafal || {}); if (hf) delete h[a.number]; else h[a.number] = 1; setS({ hafal: h }); if (!hf) toast('Masya Allah, ayat ' + a.numberInSurah + ' ditandai hafal'); },
             peek: () => { vib(4); set({ peek: Object.assign({}, s.peek || {}, { [i]: !(s.peek || {})[i] }) }); }, shown: shown, peekLabel: shown ? 'Tutup lagi' : 'Intip ayat',
@@ -697,7 +723,7 @@ export default class Adwam extends DCLogic {
           const groups = []; this.pageOfIdx = {};
           sd.ayahs.forEach((a, i) => { const g = groups[groups.length - 1]; if (!g || g.page !== a.page) groups.push({ page: a.page, idx: [] }); groups[groups.length - 1].idx.push(i); this.pageOfIdx[i] = groups.length - 1; });
           const total = groups.length + 1, H = this.bookH || 560, base = st.arabicSize || 30;
-          this.pgTotal = total;
+          this.pgTotal = total; this.pageFirst = groups.map((g) => sd.ayahs[g.idx[0]].numberInSurah);
           const nx = surahN < 114 ? surahN + 1 : 0;
           const mk = (k) => {
             if (k < 0 || k >= total) return null;
@@ -722,7 +748,7 @@ export default class Adwam extends DCLogic {
           };
         })();
         const sa = s.mSel !== null && s.mSel !== undefined ? ayat[s.mSel] : null;
-        const selActs = { selPlay: () => sa && sa.play(), selMark: () => sa && sa.mark(), selTafsirOpen: !!(sa && s.tafsir[s.mSel]), selTafsir: sa ? sa.tafsir : '', selTafsirSrc: sa ? sa.tafsirSrc : '', selTafsirToggle: () => sa && sa.toggleTafsir(), selTafsirLabel: sa && s.tafsir[s.mSel] ? 'Tutup tafsir' : 'Tafsir' };
+        const selActs = { selBm: () => sa && sa.bmToggle(), selBmLabel: sa ? sa.bmLabel : '', selBmBg: sa ? sa.bmBg : '#F3F3EF', selBmFg: sa ? sa.bmFg : '#5B6660', selBmFill: sa ? sa.bmFill : 'none', selPlay: () => sa && sa.play(), selMark: () => sa && sa.mark(), selTafsirOpen: !!(sa && s.tafsir[s.mSel]), selTafsir: sa ? sa.tafsir : '', selTafsirSrc: sa ? sa.tafsirSrc : '', selTafsirToggle: () => sa && sa.toggleTafsir(), selTafsirLabel: sa && s.tafsir[s.mSel] ? 'Tutup tafsir' : 'Tafsir' };
         return { ...book, ...selActs, ayat, legend: rules.filter((r) => used.has(r.id)).map((r) => ({ name: r.title, color: r.data.color, open: () => set({ sheet: 'rule', rule: r.id, word: '', ruleAyah: 0, seen: Object.assign({}, s.seen, { [r.id]: 1 }) }) })) }; })(),
       finishRead: () => { if (!sd) return; sd.ayahs.forEach((a) => this.toggleRead(a.number, true)); setS({ quranLast: { surah: surahN, ayah: sInfo[2] } }); if (this.pendingLesson && this.pendingLesson.data.surah.number === surahN) { completeLesson(this.pendingLesson, 100, this.pendingLesson.data.minutes); this.pendingLesson = null; } set({ sheet: 'result' }); },
       readCount: sd ? Math.max(readCount, s.sheet === 'result' ? sInfo[2] : 0) : 0, tajwidSeen: Object.keys(s.seen).length,
