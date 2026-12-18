@@ -228,7 +228,7 @@ export default class Adwam extends DCLogic {
   pgPaint(rot, anim, after) {
     if (!this.reduce && this.curlBuild()) return this.curlPaint(rot, anim, after);
     const el = this.topPageEl, ts = this.topShadeEl, us = this.underShadeEl;
-    const tr = anim ? 'transform .34s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .34s cubic-bezier(.22,.75,.25,1)' : 'none';
+    const tr = anim ? 'transform .55s cubic-bezier(.22,.75,.25,1)' : 'none', ot = anim ? 'opacity .55s cubic-bezier(.22,.75,.25,1)' : 'none';
     const prog = Math.min(1, Math.abs(rot) / 180);
     if (el) { el.style.transition = tr; el.style.transform = 'rotateY(' + rot.toFixed(1) + 'deg)'; }
     // past 90 degrees we see the back of the sheet: plain paper instead of mirrored text
@@ -241,7 +241,7 @@ export default class Adwam extends DCLogic {
     if (ts) { ts.style.transition = ot; ts.style.opacity = (Math.sin(Math.min(180, Math.abs(rot)) * Math.PI / 180) * 0.55).toFixed(3); }
     if (us) { us.style.transition = ot; us.style.opacity = ((1 - prog) * 0.5).toFixed(3); }
     clearTimeout(this.pgT);
-    if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 350 : 0);
+    if (after) this.pgT = setTimeout(after, anim && !this.reduce ? 560 : 0);
   }
   // ---- paper curl: the turning page is cut into vertical strips chained from the spine (right)
   // to the free edge (left). Each strip bends a little more than the one before, so the sheet
@@ -314,7 +314,7 @@ export default class Adwam extends DCLogic {
     cancelAnimationFrame(this.curlRaf); clearTimeout(this.pgT);
     const done = () => { if (after) after(); };
     if (!anim || c.rot === null) { this.curlSet(rot); if (!anim) { if (after) this.pgT = setTimeout(done, 0); return; } }
-    const from = c.rot, t0 = performance.now(), D = 340;
+    const from = c.rot, t0 = performance.now(), D = 550;
     const ease = (x) => 1 - Math.pow(1 - x, 3);
     const step = (now) => {
       const x = Math.min(1, (now - t0) / D);
@@ -343,6 +343,12 @@ export default class Adwam extends DCLogic {
     this.setState({ pgDir: dir, mSel: null }, () => requestAnimationFrame(() => { this.pgPaint(dir > 0 ? 0 : 90, false); requestAnimationFrame(() => this.pgFinish(dir, true)); }));
   }
   // ---- pinch with two fingers on the surah (or the zoom sheet) to make the ayat bigger or smaller
+  // iOS can reset the prayer carousel's horizontal scroll (sticky hero) without a scroll event: put it back on the current slide
+  carFix() {
+    const el = this.car; if (!el || !el.isConnected || this.craf) return;
+    const w = el.clientWidth || 390, want = this.state.carIdx * w;
+    if (Math.abs(el.scrollLeft - want) > w * 0.5) el.scrollLeft = want;
+  }
   pinchStart(e) {
     if (!e.touches || e.touches.length !== 2) return;
     const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -626,8 +632,8 @@ export default class Adwam extends DCLogic {
     return {
       // ---- hero sky carousel
       heroY2: (y * 0.25).toFixed(1),
-      setCar: (el) => { this.car = el; },
-      onCar: (e) => { this.carX = e.currentTarget.scrollLeft; if (this.craf) return; this.craf = requestAnimationFrame(() => { this.craf = null; const p = Math.max(0, Math.min(4, this.carX / 390)); this.setState({ carPos: p, carIdx: Math.round(p) }); }); },
+      setCar: (el) => { if (!el || el === this.car) return; this.car = el; requestAnimationFrame(() => { if (this.car === el) el.scrollLeft = this.state.carIdx * (el.clientWidth || 390); }); },
+      onCar: (e) => { this.carX = e.currentTarget.scrollLeft; this.carW = e.currentTarget.clientWidth || 390; if (this.craf) return; this.craf = requestAnimationFrame(() => { this.craf = null; const p = Math.max(0, Math.min(4, this.carX / this.carW)); this.setState({ carPos: p, carIdx: Math.round(p) }); }); },
       skyBg: 'linear-gradient(170deg, ' + mix(A[2][0], B[2][0]) + ' 0%, ' + mix(A[2][1], B[2][1]) + ' 60%, ' + mix(A[2][2], B[2][2]) + ' 100%)', sunCol: mix(A[3], B[3]), skyStar: lerp(A[5], B[5]).toFixed(2), sunX: (295 - 70 * Math.cos(Math.PI * sunT)).toFixed(1), sunY2: (225 - 70 * Math.sin(Math.PI * sunT)).toFixed(1),
       skies: skyData.map((k, i) => ({ name: k[0], time: k[1], sx: (295 - 70 * Math.cos(Math.PI * k[4])).toFixed(1), sy: (225 - 70 * Math.sin(Math.PI * k[4])).toFixed(1), txtOp: ((1 - clamp(y / 170)) * (1 - Math.min(1, Math.abs(i - cp)) * 0.9)).toFixed(2), txtY: (-y * 0.35).toFixed(1), star: [0.8, 0, 0.15, 0.5, 1][i], label: i === nextIdx ? 'Sholat berikutnya · ' + city : city + ' · ' + (nextTomorrow ? 'besok' : 'hari ini'), chip: i === nextIdx ? 'dalam ' + fmt(secs) : !nextTomorrow && i < nextIdx ? (doneSet.has(WAJIB[i]) ? 'sudah sholat' : 'sudah lewat') : 'nanti', scale: i === s.carIdx ? 1 : 0.93 })),
       carDots: skyData.map((k, i) => { const dd = Math.min(1, Math.abs(i - cp)); return { w: (6 + 14 * (1 - dd)).toFixed(1) + 'px', bg: dd < 0.5 ? '#FFFFFF' : 'rgba(255,255,255,.45)' }; }),
@@ -670,7 +676,7 @@ export default class Adwam extends DCLogic {
       })(),
       mosqueY: (y * 0.15).toFixed(1),
       setScroll: (el) => { this.el = el; },
-      onScroll: (e) => { this.trackReading(); const ct = e.currentTarget, v = ct.scrollTop, dy = v - (this.lastY || 0); this.lastY = v; this.atEnd = v + ct.clientHeight >= ct.scrollHeight - 12; if (Math.abs(dy) > 2) this.dir = dy; if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = null; const sst = this.state; this.setState({ y: this.lastY, navMin: this.lastY < 60 || this.atEnd ? false : this.dir > 0 ? true : this.dir < 0 ? false : sst.navMin }); }); },
+      onScroll: (e) => { this.trackReading(); this.carFix(); const ct = e.currentTarget, v = ct.scrollTop, dy = v - (this.lastY || 0); this.lastY = v; this.atEnd = v + ct.clientHeight >= ct.scrollHeight - 12; if (Math.abs(dy) > 2) this.dir = dy; if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = null; const sst = this.state; this.setState({ y: this.lastY, navMin: this.lastY < 60 || this.atEnd ? false : this.dir > 0 ? true : this.dir < 0 ? false : sst.navMin }); }); },
       navMax: s.navMin ? '232px' : '310px', navH: s.navMin ? '54px' : '64px',
       toggleFab: () => { vib(8); set({ fab: !s.fab }); }, closeFab: () => set({ fab: false }),
       setRoot: (el) => { this.rootEl = el; }, setLayer: (el) => { this.ml = el; }, rootCls: s.seOn ? 'se' : '',
