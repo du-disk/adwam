@@ -4,4 +4,16 @@
     <string name="title_activity_main">Adwam</string>
     <string name="package_name">com.adwam.app</string>
     <string name="custom_url_scheme">com.adwam.app</string>
+    <string name="w_name_sky">Langit sholat</string>
+    <string name="w_name_mini">Sholat berikutnya (mini)</string>
+    <string name="w_name_ring">Hitung mundur</string>
+    <string name="w_name_target">Target hari ini</string>
+    <string name="w_name_tasbih">Tasbih</string>
+    <string name="w_name_today">Lanjut ngaji &amp; pengingat</string>
+    <string name="w_desc_sky">Jadwal hari ini dengan langit yang ikut berubah. Tap nama sholat untuk mencatat.</string>
+    <string name="w_desc_mini">Sholat berikutnya dan hitung mundurnya.</string>
+    <string name="w_desc_ring">Sisa waktu sholat sekarang dalam lingkaran.</string>
+    <string name="w_desc_target">Sholat, ayat, dan menit belajar hari ini.</string>
+    <string name="w_desc_tasbih">Tap untuk menghitung dzikir setelah sholat.</string>
+    <string name="w_desc_today">Surat terakhir, dzikir pagi petang, dan puasa.</string>
 </resources>

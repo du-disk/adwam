@@ -9,6 +9,7 @@ import { supabase } from './supabase'
 import { sha256Hex } from './googleWeb'
 import { soundById, type NotifSound } from '../content/sounds'
 import { dayInfo, mainKind, FAST_LABEL, type FastKind } from './puasa'
+import { applyWidgetActions, openRoute, parseOpenUrl } from './widget'
 
 /** True inside the Android / iOS app (Capacitor), false on the web. */
 export const isNative = Capacitor.isNativePlatform()
@@ -200,13 +201,23 @@ export function startNative() {
   started = true
   document.documentElement.classList.add('native', 'native-' + platform)
 
-  App.addListener('appUrlOpen', ({ url }) => void handleAuthUrl(url))
+  const onUrl = (url: string) => {
+    const r = parseOpenUrl(url)
+    if (r) openRoute(r)
+    else void handleAuthUrl(url)
+  }
+  App.addListener('appUrlOpen', ({ url }) => onUrl(url))
+  App.getLaunchUrl().then((l) => { if (l?.url) onUrl(l.url) }).catch(() => {})
   App.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack) window.history.back()
     else App.minimizeApp()
   })
   // Prayer times shift daily: top the schedule up whenever the app comes back.
-  App.addListener('resume', () => void scheduleReminders())
+  App.addListener('resume', () => {
+    void scheduleReminders()
+    if (platform === 'android') void applyWidgetActions()
+  })
+  if (platform === 'android') void applyWidgetActions()
   let last = ''
   const key = () => {
     const s = useSettings.getState()

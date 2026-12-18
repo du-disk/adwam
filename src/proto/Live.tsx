@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import type { ContentItem } from '../content/types'
 import { useAppConfig } from '../lib/config'
@@ -6,6 +7,8 @@ import { db, today } from '../lib/db'
 import { useNow, usePrayerTimes, useStreak, useToday } from '../lib/hooks'
 import { useLessons } from '../lib/learn'
 import { DEMO } from '../lib/supabase'
+import { platform } from '../lib/native'
+import { pushWidget } from '../lib/widget'
 import { useAuth } from '../state/auth'
 import { useSettings } from '../state/settings'
 import Adwam from './Adwam.jsx'
@@ -40,6 +43,29 @@ export default function Live() {
   const auth = useAuth()
   const cfg = useAppConfig()
   const navigate = useNavigate()
+
+  // Android home-screen widgets: keep their snapshot in step with the app (skipped when unchanged).
+  const yday = today(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12))
+  const wLogs = useLiveQuery(() => db.prayer_log.where('date').between(yday, date, true, true).toArray(), [yday, date])
+  const minute = Math.floor(now.getTime() / 60000)
+  useEffect(() => {
+    if (platform !== 'android' || !wLogs) return
+    const logs: Record<string, string[]> = {}
+    for (const r of wLogs) if (r.done && !r.deleted) (logs[r.date] ??= []).push(r.key)
+    void pushWidget({
+      now,
+      place,
+      placeSet: settings.onboarded,
+      logs,
+      til: [act.ayat || 0, 20],
+      bel: [act.learn_minutes || 0, settings.dailyMinutes || 10],
+      streak: streak.current,
+      last: settings.quranLast,
+      puasa: settings.puasa ?? null,
+      dz: { pagi: !!act.dzikir_pagi, petang: !!act.dzikir_petang, bada: act.dzikir_bada || 0 },
+      theme: settings.widgetTheme || 'adwam',
+    })
+  }, [wLogs, act, streak.current, settings, place, Math.floor(minute / 30)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const visible = content.filter((c) => DEMO || c.status === 'published').sort((a, b) => a.sort - b.sort)
   const byId = new Map<string, ContentItem>(visible.map((c) => [c.id, c]))

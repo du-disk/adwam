@@ -32,6 +32,39 @@
 
         </activity>
 
+<!-- Home-screen widgets (java/com/adwam/app/widget) -->
+        <receiver android:name=".widget.SkyWidget" android:label="@string/w_name_sky" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_sky" />
+        </receiver>
+        <receiver android:name=".widget.MiniWidget" android:label="@string/w_name_mini" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_mini" />
+        </receiver>
+        <receiver android:name=".widget.RingWidget" android:label="@string/w_name_ring" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_ring" />
+        </receiver>
+        <receiver android:name=".widget.TargetWidget" android:label="@string/w_name_target" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_target" />
+        </receiver>
+        <receiver android:name=".widget.TasbihWidget" android:label="@string/w_name_tasbih" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_tasbih" />
+        </receiver>
+        <receiver android:name=".widget.TodayWidget" android:label="@string/w_name_today" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_today" />
+        </receiver>
+        <!-- widget taps, the once-a-minute redraw, and clock changes -->
+        <receiver android:name=".widget.WidgetActions" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

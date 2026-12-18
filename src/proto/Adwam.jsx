@@ -19,7 +19,7 @@ import { playAudio, stopAudio, speakArabic, hasArabicVoice } from '../lib/record
 import { enablePush, syncReminderPrefs } from '../lib/push'
 import { CITIES } from '../screens/LocationPicker'
 import { SOUNDS, soundById } from '../content/sounds'
-import { isNative } from '../lib/native'
+import { isNative, platform } from '../lib/native'
 import { Browser } from '@capacitor/browser'
 import { dayInfo, mainKind, monthGrid, ramadhanSpan, dayKey, fromKey, addDays, fastsInLast, FAST_LABEL, FORBID_LABEL, FAST_COLOR } from '../lib/puasa'
 import { FADHILAH, FORBID, JUMAT, SAHUR, SEGERA, QADHA, DOA_BERBUKA, PUASA_REVIEW_NOTE } from '../content/puasa'
@@ -124,6 +124,26 @@ export default class Adwam extends DCLogic {
     };
     document.addEventListener('click', this.onDocClick, true);
     history.replaceState({ adwam: this.viewKey(this.state), i: 0, top: 0 }, '');
+    // Android widgets open a screen through com.adwam.app://buka/... (see lib/widget.ts)
+    this.onOpen = (e) => this.openRoute(e.detail);
+    window.addEventListener('adwam:open', this.onOpen);
+    if (window.__adwamOpen) this.openRoute(window.__adwamOpen);
+  }
+  openRoute(r) {
+    window.__adwamOpen = null; if (!r) return;
+    stopAudio();
+    if (this.el) this.el.scrollTop = 0;
+    const base = { y: 0, sheet: null, fab: false, pick: null, playAyat: null, recording: false, navMin: false };
+    const ib = (v, x) => this.setState(Object.assign(base, { tab: 'sholat', sView: v }, x || {}));
+    if (r.to === 'quran' && r.s) this.openSurah(r.s, r.a);
+    else if (r.to === 'quran') this.setState(Object.assign(base, { tab: 'quran', qView: 'list' }));
+    else if (r.to === 'ibadah') ib('jadwal');
+    else if (r.to === 'tasbih') ib('tasbih');
+    else if (r.to === 'pp') ib('pp', { ppMode: r.m === 'petang' ? 'petang' : 'pagi', ppIdx: 0, ppCount: 0, ppDone: {} });
+    else if (r.to === 'puasa') ib('puasa', { fmOff: 0 });
+    else if (r.to === 'belajar') this.setState(Object.assign(base, { tab: 'belajar', bView: 'map' }));
+    else if (r.to === 'profil') this.setState(Object.assign(base, { tab: 'profil' }));
+    else this.setState(Object.assign(base, { tab: 'home' }));
   }
   componentDidUpdate(pp, ps) {
     const inK = (x) => x.tab === 'sholat' && x.sView === 'kiblat';
@@ -146,7 +166,7 @@ export default class Adwam extends DCLogic {
     stopAudio();
     if (this.hIdx > 0) history.back(); else fallback();
   }
-  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); window.removeEventListener('online', this.onOnline); document.removeEventListener('click', this.onDocClick, true); this.stopCompass(); stopAudio(); }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); window.removeEventListener('adwam:open', this.onOpen); window.removeEventListener('online', this.onOnline); document.removeEventListener('click', this.onDocClick, true); this.stopCompass(); stopAudio(); }
   viewKey(s) { return { tab: s.tab, bView: s.bView, qView: s.qView, sView: s.sView, seg: s.seg, surahN: s.surahN }; }
   seGo(key, action, dstKey) {
     if (this.seBusy) return;
@@ -1097,6 +1117,8 @@ export default class Adwam extends DCLogic {
       readCount: sd ? Math.max(readCount, s.sheet === 'result' ? sInfo[2] : 0) : 0, tajwidSeen: Object.keys(s.seen).length,
       showPlayer: false, playerText: s.playAyat === 'all' ? 'semua ayat' : 'ayat ' + ((s.playAyat || 0) + 1), stopAyat: () => { stopAudio(); set({ playAyat: null }); },
       sheetRule: s.sheet === 'rule', sheetResult: s.sheet === 'result', sheetCoffee: s.sheet === 'coffee', sheetLoc: s.sheet === 'loc', sheetQari: s.sheet === 'qari', sheetTarget: s.sheet === 'target',
+      wThemeOn: platform === 'android',
+      wThemes: [['adwam', 'Adwam'], ['wallpaper', 'Ikut HP']].map(([k, label]) => { const on = (st.widgetTheme || 'adwam') === k; return { label, on: on ? 'true' : 'false', bg: on ? '#2F6F5A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#3B4640', bd: on ? '#2F6F5A' : '#E2E5E0', pick: () => { vib(5); setS({ widgetTheme: k }); if (!on) toast(k === 'wallpaper' ? 'Widget ikut warna wallpaper (Android 12 ke atas)' : 'Widget pakai warna Adwam'); } }; }),
       openQari: () => { vib(5); set({ sheet: 'qari' }); }, replayCoach: () => { vib(5); setS({ coachSeen: {} }); toast('Panduan muncul lagi di Beranda dan mushaf'); }, sheetSound: s.sheet === 'sound', openSound: () => { vib(5); set({ sheet: 'sound' }); }, soundShort: soundById(st.notifSound).name, soundNote: isNative ? 'Dipakai untuk pengingat sholat di HP ini. Ketuk putar untuk mendengar.' : 'Berlaku di aplikasi Android. Di website, bunyi notifikasi mengikuti browser.',
       sounds: SOUNDS.map((so) => { const on = so.id === soundById(st.notifSound).id, pl = s.qariPlay === 'snd:' + so.id; return { name: so.name, desc: so.desc + (so.credit ? ' · ' + so.credit : ''), bg: on ? '#F1F7F4' : '#FFFFFF', ring: on ? '#0E5E4A' : '#C9D6CF', dot: on ? '#0E5E4A' : 'transparent', playBg: pl ? '#0E5E4A' : '#F3F3EF', playFg: pl ? '#FFFFFF' : '#0E5E4A', icon: pl ? 'M7 5h4v14H7zM13 5h4v14h-4z' : so.file ? 'M8 5v14l11-7z' : 'M7 4h10v16H7zM4 8v8M20 8v8', sampleLabel: 'Contoh ' + so.name, pick: () => { vib(6); setS({ notifSound: so.id }); toast('Suara pengingat: ' + so.name); }, sample: () => { if (!so.file) { stopAudio(); set({ qariPlay: null }); if (so.vibrate) { if (navigator.vibrate) navigator.vibrate([0, 400, 200, 400]); toast('Bergetar saat waktu sholat'); } else toast('Tanpa suara dan getar'); return; } if (pl) { stopAudio(); set({ qariPlay: null }); return; } set({ qariPlay: 'snd:' + so.id }); playAudio(import.meta.env.BASE_URL + 'sounds/' + so.file, () => { if (this.state.qariPlay === 'snd:' + so.id) this.setState({ qariPlay: null }); }); } }; }), qariShort: (QARI.find((q) => q.id === (st.qari || 'ar.alafasy')) || QARI[0]).name.split(' ').slice(-1)[0],
       qaris: QARI.map((q) => { const on = q.id === (st.qari || 'ar.alafasy'), pl = s.qariPlay === q.id; return { name: q.name, bg: on ? '#F1F7F4' : '#FFFFFF', ring: on ? '#0E5E4A' : '#C9D6CF', dot: on ? '#0E5E4A' : 'transparent', playBg: pl ? '#0E5E4A' : '#F3F3EF', playFg: pl ? '#FFFFFF' : '#0E5E4A', icon: pl ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z', sampleLabel: 'Contoh suara ' + q.name, pick: () => { vib(6); setS({ qari: q.id }); toast('Qari: ' + q.name); }, sample: () => { if (pl) { stopAudio(); set({ qariPlay: null }); return; } set({ qariPlay: q.id }); playAudio(ayahAudio(1, q.id), () => { if (this.state.qariPlay === q.id) this.setState({ qariPlay: null }); }).then((au) => { if (!au) toast('Audio butuh internet'); }); } }; }), rule: R(s.rule), sheetWord: s.word,

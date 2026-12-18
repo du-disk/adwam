@@ -39,6 +39,8 @@ export interface Settings {
   bookmarks: { s: number; a: number; t: number }[] // saved ayat, newest first // global ayah numbers marked as memorised
   /** fasting: planned days (YYYY-MM-DD -> kind), completed days, qadha owed, hijri offset (sidang isbat) */
   puasa: { plan: Record<string, string>; done: Record<string, string>; qadha: number; qadhaHide: boolean; hijriOffset: number; remind: boolean }
+  /** Android widgets: Adwam colours or the wallpaper's (Material You, Android 12+) */
+  widgetTheme: 'adwam' | 'wallpaper'
   set: (p: Partial<Settings>) => void
 }
 
@@ -49,6 +51,7 @@ export const useSettings = create<Settings>()(
       goal: 'nol',
       startTahap: 1,
       place: DEFAULT_PLACE,
+      widgetTheme: 'adwam',
       placeFromGps: false,
       dailyMinutes: 10,
       daysPerWeek: 7,
