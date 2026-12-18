@@ -32,6 +32,23 @@ const TIL_TARGET = 20
 const SILENT = new Set(['h', 's', 'l'])
 const setS = (p) => useSettings.getState().set(p)
 const hijriOfYear = (d) => toHijri(d).year
+
+// Vertical shift that puts a glyph's visible ink (letter + harakat) in the middle of its line box.
+const glyphShiftCache = new Map()
+const glyphShift = (text, px) => {
+  if (typeof document === 'undefined' || !text) return '0px'
+  const ready = !document.fonts || document.fonts.status === 'loaded', key = text + '|' + px
+  if (ready && glyphShiftCache.has(key)) return glyphShiftCache.get(key)
+  try {
+    const c = glyphShift.c || (glyphShift.c = document.createElement('canvas').getContext('2d'))
+    c.font = px + "px 'Amiri', serif"; c.direction = 'rtl'
+    const m = c.measureText(text)
+    const v = (((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) - (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent)) / 2).toFixed(1) + 'px'
+    if (ready) glyphShiftCache.set(key, v)
+    return v
+  } catch { return '0px' }
+}
+
 const dayMs = 86400000
 const isoDay = (d) => today(d)
 const atNoon = (s) => new Date(s + 'T12:00:00')
@@ -77,6 +94,7 @@ export default class Adwam extends DCLogic {
     this.reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   componentDidMount() {
+    if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(() => { if (!this.dead) this.forceUpdate(); });
     this.ct = setTimeout(() => { if (this.car) this.car.scrollLeft = this.state.carIdx * 390; }, 80);
     fetchSurahNames().then((names) => this.setState({ names })).catch(() => {});
     // In-app history: every view change is a history entry (with its scroll position), so the
@@ -111,7 +129,7 @@ export default class Adwam extends DCLogic {
     stopAudio();
     if (this.hIdx > 0) history.back(); else fallback();
   }
-  componentWillUnmount() { cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); this.stopCompass(); stopAudio(); }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); this.stopCompass(); stopAudio(); }
   viewKey(s) { return { tab: s.tab, bView: s.bView, qView: s.qView, sView: s.sView, seg: s.seg, surahN: s.surahN }; }
   seGo(key, action, dstKey) {
     if (this.seBusy) return;
@@ -647,8 +665,8 @@ export default class Adwam extends DCLogic {
       dayOffset: (163.4 * (1 - todayDone / 5)).toFixed(1),
       flipDeg: s.flipped ? '180deg' : '0deg', flip: () => set({ flipped: !s.flipped }),
       ayLat: ay ? ay.latin || '' : '', ayAr: ay ? ay.arabic : '', ayId: ay ? ay.translation : 'Ayat pilihan sedang diperiksa ustadz.', ayNote: ay ? ay.body || '' : '', ayRef: ay ? ay.sources[0].label : '', ayUrl: ay && ay.sources[0] ? ay.sources[0].url : '#', ayNo: ayIdx + 1, ayTotal: Math.max(1, motiv.length), ayCls: s.bumpKey ? 'tA' : 'tB', ayPlaying: s.ayPlay, ayIdle: !s.ayPlay,
-      ayPlay: (e) => { if (e) e.stopPropagation(); const m = ay && /quran\.com\/(\d+)\/(\d+)/.exec(ay.sources[0].url || ''); if (!m) return; set({ ayPlay: true }); playAudio(ayahAudio(globalAyah(+m[1], +m[2])), () => this.setState({ ayPlay: false })).then((a) => { if (!a) toast('Audio butuh internet'); }); },
-      ayNext: (e) => { if (e) e.stopPropagation(); vib(5); set({ ayIdx: (ayIdx + 1) % Math.max(1, motiv.length), flipped: false, bumpKey: !s.bumpKey }); },
+      ayPlayLabel: s.ayPlay ? 'Hentikan audio' : 'Dengarkan ayat', ayPlay: (e) => { if (e) e.stopPropagation(); const m = ay && /quran\.com\/(\d+)\/(\d+)/.exec(ay.sources[0].url || ''); if (!m) return; if (s.ayPlay) { stopAudio(); set({ ayPlay: false }); return; } set({ ayPlay: true }); playAudio(ayahAudio(globalAyah(+m[1], +m[2])), () => this.setState({ ayPlay: false })).then((a) => { if (!a) { this.setState({ ayPlay: false }); toast('Audio butuh internet'); } }); },
+      ayNext: (e) => { if (e) e.stopPropagation(); vib(5); if (s.ayPlay) stopAudio(); set({ ayIdx: (ayIdx + 1) % Math.max(1, motiv.length), flipped: false, ayPlay: false, bumpKey: !s.bumpKey }); },
       txt: { adw: item('hadith.adwamuha') ? '"' + item('hadith.adwamuha').translation + '"' : 'Menunggu pemeriksaan ustadz.', terb: item('hadith.terbata-bata') ? item('hadith.terbata-bata').translation : '', fad: item('fadhilah.' + surahN) ? item('fadhilah.' + surahN).translation : '', sed: item('hadith.sedekah-tidak-mengurangi') ? '"' + item('hadith.sedekah-tidak-mengurangi').translation + '"' : '', bada: item('dzikir.bada.subhanallah') ? 'Tasbih 33, tahmid 33, takbir 33, lalu ditutup tahlil sehingga genap 100.' : '' },
       src: { adw: srcList(item('hadith.adwamuha')), terb: srcList(item('hadith.terbata-bata')), fad: srcList(item('fadhilah.' + surahN)), sed: srcList(item('hadith.sedekah-tidak-mengurangi')), bada: srcList(item('dzikir.bada.subhanallah')) },
       hasFad: !!item('fadhilah.' + surahN), tafsirNote,
@@ -702,6 +720,25 @@ export default class Adwam extends DCLogic {
         o.selLabel = f.label; o.selCol = f.color; o.selValue = f.value; o.selHint = hints[sel]; o.selBtn = btns[sel]; o.selAct = acts[sel];
         o.selBtnBg = f.done ? '#F1F4F2' : '#2F6F5A'; o.selBtnFg = f.done ? '#3B4640' : '#FFFFFF'; o.selCls = s.segSel === null ? '' : (s.bumpKey ? 'tA' : 'tB');
         o.todaySum = L.filter((r) => r.done).length + ' dari 5 selesai';
+        // ---- redesigned "Hari ini" card: one number, 5 capsules, rows with a clear action each
+        const doneN = L.filter((r) => r.done).length;
+        o.tdCount = doneN; o.tdMsg = doneN >= 5 ? 'MasyaAllah, semua target hari ini tercapai.' : doneN === 0 ? 'Mulai dari yang paling dekat waktunya.' : (5 - doneN) + ' lagi untuk hari ini. Sedikit tapi rutin.';
+        o.tdCaps = L.map((r) => ({ w: Math.round(Math.min(1, r.pct) * 100) + '%', c: r.color }));
+        const TINT = ['#E4EEE9', '#E6EFEA', '#F2EDE2', '#E9F0EC', '#F4EEE2'];
+        const ICN = [IC.clock, IC.book, 'M3 9l9-5 9 5-9 5zM7 11v5c3 2 7 2 10 0v-5', IC.ring, IC.coin];
+        const nxt = PRAYER_LABEL[d.next.key] + ' ' + hhmm(d.next.at);
+        const subs = [null, tilN >= TIL_TARGET ? 'Target tercapai · ' + tilN + ' ayat' : tilN + '/' + TIL_TARGET + ' ayat · lanjut ' + lastSurahName + ' ' + nextAyat, belN >= belTarget ? 'Target tercapai · ' + belN + ' menit' : belN + '/' + belTarget + ' menit' + (cur ? ' · ' + cur.title : ''), dzOk ? "Dzikir ba'da sholat selesai" : '33 tasbih · 33 tahmid · 33 takbir', sedOk ? 'Tercatat hari ini' : 'Catatan pribadi, nominal bebas'];
+        const btnL = [toLog >= 0 ? 'Catat ' + sholatNames[toLog] : '', 'Baca', 'Mulai', 'Mulai', 'Catat'];
+        const firstOpenRow = L.findIndex((r, i) => !r.done && !(i === 0 && toLog < 0));
+        o.tdRows = L.map((r, i) => {
+          const isS = i === 0, wait = isS && !r.done && toLog < 0, canUndo = i >= 3 && r.done;
+          return { label: r.label, tint: TINT[i], col: r.color, icon: ICN[i], isS, notS: !isS, sub: subs[i] || '',
+            dots: isS ? WAJIB.map((k, j) => { const dn = doneSet.has(k), ps = passed(j); return { t: ['S', 'D', 'A', 'M', 'I'][j], bg: dn ? r.color : '#FFFFFF', fg: dn ? '#FFFFFF' : ps ? '#A0663C' : '#A3AAA5', bd: dn ? r.color : ps ? '#E8C9A8' : '#E2E5E0', aria: sholatNames[j] + (dn ? ' sudah dicatat' : ps ? ' belum dicatat' : ' belum waktunya'), tap: (e) => { if (e) e.stopPropagation(); if (!ps && !dn) { toast('Belum masuk waktu ' + sholatNames[j]); return; } vib(8); this.setPrayer(k, !dn); bump({}, dn ? '' : 'Sholat ' + sholatNames[j] + ' tercatat'); } }; }) : [],
+            btnBg: i === firstOpenRow ? '#2F6F5A' : '#E4EEE9', btnFg: i === firstOpenRow ? '#FFFFFF' : '#2F6F5A',
+            doneOn: r.done, btnOn: !r.done && !wait, waitOn: wait, waitT: nxt, btn: btnL[i], aria: (r.done ? 'Selesai: ' : '') + r.label,
+            act: (e) => { if (e) e.stopPropagation(); acts[i](); },
+            doneTap: (e) => { if (e) e.stopPropagation(); if (canUndo) acts[i](); }, doneCur: canUndo ? 'pointer' : 'default' };
+        });
         o.todayRows = L.map((r, i) => ({ label: r.label, color: r.color, value: r.value, pct: Math.round(r.pct * 100) + '%', cls: r.done ? 'pop' : '', labelFg: r.done ? '#5B6660' : '#101814', aria: (r.done ? 'Selesai: ' : 'Catat ') + r.label, bd: r.done ? r.color : '#E2E5E0', bg: r.done ? r.color : '#FFFFFF', fg: r.done ? '#FFFFFF' : '#3B4640', icon: r.done ? IC.check : IC.plus, rowBg: i === sel ? '#F4F6F3' : 'transparent', pick: () => set({ segSel: i }), actStop: (e) => { if (e) e.stopPropagation(); set({ segSel: i }); acts[i](); } }));
         return o; })(),
       dayCls: s.bumpKey ? 'tA' : 'tB', dayPct: Math.round(dayFrac * 100) + '%', dayMsg: dayFrac >= 1 ? 'MasyaAllah, semua target tercapai' : todayDone + ' dari 5 selesai · ketuk + untuk mencatat',
@@ -726,7 +763,7 @@ export default class Adwam extends DCLogic {
       week: ['S', 'S', 'R', 'K', 'J', 'S', 'M'].map((dn, i) => { const a = actBy.get(weekDates[i]), done = !!a && (a.learn_minutes > 0 || a.lessons > 0 || a.ayat > 0), isT = i === todayWi; return { d: dn, bg: done ? '#E3CD9A' : 'rgba(255,255,255,.14)', ring: isT ? '0 0 0 2px rgba(227,205,154,.7)' : 'none', cls: isT ? 'pulseDot' : '' }; }),
       streakDeg: s.streakFlip ? '180deg' : '0deg', flipStreak: () => { vib(6); set({ streakFlip: !s.streakFlip }); },
       lessonDots: (cur ? cur.data.units.slice(0, 3) : []).map((u, i) => ({ ar: u.ar, bg: i === 0 ? '#2F6F5A' : '#F1F4F2', fg: i === 0 ? '#FFFFFF' : '#5B6660' })),
-      lessonGlyph: cur && cur.data.units[0] ? cur.data.units[0].ar : 'ق', curTahap, curTahapName: tahapInfo.title, lessonTitle: cur ? cur.title : 'Semua pelajaran selesai', lessonMin: cur ? cur.data.minutes : 0,
+      ...(() => { const g = cur && cur.data.units[0] ? cur.data.units[0].ar : 'ق', n = g.replace(/[\u064B-\u065F\u0670\s]/g, '').length, px = n <= 1 ? 44 : n === 2 ? 34 : n === 3 ? 27 : 22; return { lessonGlyph: g, lessonGlyphPx: px + 'px', lessonGlyphY: glyphShift(g, px) }; })(), curTahap, curTahapName: tahapInfo.title, lessonTitle: cur ? cur.title : 'Semua pelajaran selesai', lessonMin: cur ? cur.data.minutes : 0,
       tahapHint: cur ? 'lanjut ' + cur.data.minutes + ' menit lagi' : 'selesai, alhamdulillah',
       lessonRing: (157.1 * (1 - tahap1 / 100)).toFixed(1),
       juzShort: juz.toFixed(1).replace('.', ','),
