@@ -19,6 +19,7 @@ import { enablePush, syncReminderPrefs } from '../lib/push'
 import { CITIES } from '../screens/LocationPicker'
 import { SOUNDS, soundById } from '../content/sounds'
 import { isNative } from '../lib/native'
+import { Browser } from '@capacitor/browser'
 import { dayInfo, mainKind, monthGrid, ramadhanSpan, dayKey, fromKey, addDays, fastsInLast, FAST_LABEL, FORBID_LABEL, FAST_COLOR } from '../lib/puasa'
 import { FADHILAH, FORBID, JUMAT, SAHUR, SEGERA, QADHA, DOA_BERBUKA, PUASA_REVIEW_NOTE } from '../content/puasa'
 import { useSettings } from '../state/settings'
@@ -88,7 +89,7 @@ export default class Adwam extends DCLogic {
     const d = p.d, now = d.now, nextIdx = Math.max(0, WAJIB.indexOf(d.next.key)), mondayIdx = (now.getDay() + 6) % 7;
     this.state = { tab: 'home', bView: 'map', qView: 'list', stage: 'learn', step: 0, qIdx: 0, firstTry: true, score: 0, recCount: 0, playing: false, recording: false, recorded: false, pick: null,
       y: 0, sheet: null, rule: null, word: '', tafsir: {}, seen: {}, playAyat: null,
-      navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, rainMore: false, wx: null, wxDemo: -1, wxFail: false, flipped: false,
+      navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, rainMore: false, refUrl: null, refLabel: '', refLoaded: false, wx: null, wxDemo: -1, wxFail: false, flipped: false,
       sunTab: 0, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
       sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, kGot: false, kAsk: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
       seg: 1, toast: '', toastOn: false, coinKey: false, cofIdx: 1,
@@ -111,6 +112,13 @@ export default class Adwam extends DCLogic {
       if (v.qView === 'surah' && (!this.state.surahData || this.state.surahData.number !== v.surahN)) this.openSurah(v.surahN);
     };
     window.addEventListener('popstate', this.onPop);
+    // Every hadith/Quran reference opens inside the app: a native sheet in the app, a drawer on the web.
+    this.onDocClick = (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+      const h = a.getAttribute('href') || ''; if (!/^https:\/\/(www\.)?(sunnah\.com|quran\.com)\//.test(h)) return;
+      e.preventDefault(); const own = Array.from(a.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim(), gr = a.querySelector('span'); this.openRef(h, (a.getAttribute('aria-label') || own || a.textContent || '').trim() + (gr && own ? ' · ' + gr.textContent.trim() : ''));
+    };
+    document.addEventListener('click', this.onDocClick, true);
     history.replaceState({ adwam: this.viewKey(this.state), i: 0, top: 0 }, '');
   }
   componentDidUpdate(pp, ps) {
@@ -134,7 +142,7 @@ export default class Adwam extends DCLogic {
     stopAudio();
     if (this.hIdx > 0) history.back(); else fallback();
   }
-  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); this.stopCompass(); stopAudio(); }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.craf); cancelAnimationFrame(this.curlRaf); clearTimeout(this.ct); clearTimeout(this.seT); clearTimeout(this.holdT); window.removeEventListener('popstate', this.onPop); document.removeEventListener('click', this.onDocClick, true); this.stopCompass(); stopAudio(); }
   viewKey(s) { return { tab: s.tab, bView: s.bView, qView: s.qView, sView: s.sView, seg: s.seg, surahN: s.surahN }; }
   seGo(key, action, dstKey) {
     if (this.seBusy) return;
@@ -503,6 +511,11 @@ export default class Adwam extends DCLogic {
       setTimeout(() => mr.state === 'recording' && mr.stop(), 20000);
     } catch (e) { this.setState({ recording: false }); this.toastMsg('Mikrofon belum diizinkan. Izinkan di pengaturan browser.'); }
   }
+  openRef(url, label) {
+    vibrate(5);
+    if (isNative) { Browser.open({ url, presentationStyle: 'popover' }).catch(() => window.open(url, '_blank')); return; }
+    this.setState({ refUrl: url, refLabel: label, refLoaded: false });
+  }
   startCompass(quiet) {
     if (this.state.compass) { if (quiet) return; this.stopCompass(); this.setState({ compass: false }); return; }
     // Smooth the raw heading and keep it continuous (no 359 -> 0 jump), so the dial never spins the long way round.
@@ -830,6 +843,10 @@ export default class Adwam extends DCLogic {
       dayCls: s.bumpKey ? 'tA' : 'tB', dayPct: Math.round(dayFrac * 100) + '%', dayMsg: dayFrac >= 1 ? 'MasyaAllah, semua target tercapai' : todayDone + ' dari 5 selesai · ketuk + untuk mencatat',
       navDown: (e) => this.navDown(e), navMove: (e) => this.navMove(e), navUp: (e) => this.navUp(e), navCancel: () => this.navCancel(),
       navScale: s.navPress ? 1.04 : 1,
+      refOn: !!s.refUrl, refY: s.refUrl ? '0%' : '105%', refDim: s.refUrl ? 1 : 0, refEvents: s.refUrl ? 'auto' : 'none', refSrc: s.refUrl || 'about:blank',
+      refTitle: s.refLabel || 'Rujukan', refHost: s.refUrl ? s.refUrl.replace(/^https:\/\/(www\.)?/, '').replace(/\/.*$/, '') : '', refLoading: !!s.refUrl && !s.refLoaded,
+      refClose: () => set({ refUrl: null }), refLoad: () => { if (s.refUrl) this.setState({ refLoaded: true }); },
+      refOpenOut: () => { if (s.refUrl) window.open(s.refUrl, '_blank', 'noopener'); },
       closeHold: () => set({ holdIdx: null }), stopProp: (e) => { e.stopPropagation(); }, holdDim: s.holdIdx === null ? 0 : 1, holdEvents: s.holdIdx === null ? 'none' : 'auto', holdSc: s.holdIdx === null ? 0.6 : 1,
       holdLeft: hL + 'px', holdOrigin: (hC - hL).toFixed(0) + 'px 110%', holdTitle: holdMap[hI][0],
       holdItems: holdMap[hI][1].map((h) => ({ label: h[0], icon: h[2], go: () => { set({ holdIdx: null }); h[1](); } })),
