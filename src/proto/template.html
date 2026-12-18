@@ -76,7 +76,7 @@
 <div style="font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{lessonTitle}}</div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">
 <sc-for list="{{lessonDots}}" as="ld" hint-placeholder-count="3">
-<span class="ar" style="min-width: 30px; height: 30px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; white-space: nowrap; background: {{ld.bg}}; color: {{ld.fg}}">{{ld.ar}}</span>
+<span class="ar" style="min-width: 30px; height: 30px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: block; text-align: center; overflow: hidden; font-size: 16px; line-height: 30px; white-space: nowrap; background: {{ld.bg}}; color: {{ld.fg}}"><span style="display: inline-block; transform: translateY({{ld.y}})">{{ld.ar}}</span></span>
 </sc-for>
 <span style="align-self: center; font-size: 12px; color: #5B6660; margin-left: 2px">{{lessonMin}} menit</span>
 </div>

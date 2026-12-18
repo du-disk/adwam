@@ -762,7 +762,7 @@ export default class Adwam extends DCLogic {
       dayDots: times.map((t, i) => ({ name: t[0], bg: doneSet.has(WAJIB[i]) ? '#FFFFFF' : i === nextIdx ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.3)' })),
       week: ['S', 'S', 'R', 'K', 'J', 'S', 'M'].map((dn, i) => { const a = actBy.get(weekDates[i]), done = !!a && (a.learn_minutes > 0 || a.lessons > 0 || a.ayat > 0), isT = i === todayWi; return { d: dn, bg: done ? '#E3CD9A' : 'rgba(255,255,255,.14)', ring: isT ? '0 0 0 2px rgba(227,205,154,.7)' : 'none', cls: isT ? 'pulseDot' : '' }; }),
       streakDeg: s.streakFlip ? '180deg' : '0deg', flipStreak: () => { vib(6); set({ streakFlip: !s.streakFlip }); },
-      lessonDots: (cur ? cur.data.units.slice(0, 3) : []).map((u, i) => ({ ar: u.ar, bg: i === 0 ? '#2F6F5A' : '#F1F4F2', fg: i === 0 ? '#FFFFFF' : '#5B6660' })),
+      lessonDots: (cur ? cur.data.units.slice(0, 3) : []).map((u, i) => ({ ar: u.ar, y: glyphShift(u.ar, 16), bg: i === 0 ? '#2F6F5A' : '#F1F4F2', fg: i === 0 ? '#FFFFFF' : '#5B6660' })),
       ...(() => { const g = cur && cur.data.units[0] ? cur.data.units[0].ar : 'ق', n = g.replace(/[\u064B-\u065F\u0670\s]/g, '').length, px = n <= 1 ? 44 : n === 2 ? 34 : n === 3 ? 27 : 22; return { lessonGlyph: g, lessonGlyphPx: px + 'px', lessonGlyphY: glyphShift(g, px) }; })(), curTahap, curTahapName: tahapInfo.title, lessonTitle: cur ? cur.title : 'Semua pelajaran selesai', lessonMin: cur ? cur.data.minutes : 0,
       tahapHint: cur ? 'lanjut ' + cur.data.minutes + ' menit lagi' : 'selesai, alhamdulillah',
       lessonRing: (157.1 * (1 - tahap1 / 100)).toFixed(1),
