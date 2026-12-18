@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Adwam</string>
+    <string name="title_activity_main">Adwam</string>
+    <string name="package_name">com.adwam.app</string>
+    <string name="custom_url_scheme">com.adwam.app</string>
+</resources>

@@ -1,0 +1,14 @@
+import type { CapacitorConfig } from '@capacitor/cli'
+
+const config: CapacitorConfig = {
+  appId: 'com.adwam.app',
+  appName: 'Adwam',
+  webDir: 'dist',
+  android: { backgroundColor: '#F3F3EF' },
+  ios: { backgroundColor: '#F3F3EF', contentInset: 'never' },
+  plugins: {
+    LocalNotifications: { smallIcon: 'ic_stat_adwam', iconColor: '#2F6F5A' },
+  },
+}
+
+export default config

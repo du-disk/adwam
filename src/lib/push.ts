@@ -1,5 +1,6 @@
 import { useSettings } from '../state/settings'
 import { supabase } from './supabase'
+import { isNative, scheduleReminders } from './native'
 
 const VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
 
@@ -23,6 +24,8 @@ function b64ToUint8(b64: string) {
 }
 
 export async function enablePush(): Promise<'ok' | 'denied' | 'unsupported' | 'no-server'> {
+  // In the Android / iOS app reminders are local notifications scheduled on the phone.
+  if (isNative) return scheduleReminders(true)
   if (!pushSupported()) return 'unsupported'
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') return 'denied'
