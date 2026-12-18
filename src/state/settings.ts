@@ -30,7 +30,8 @@ export interface Settings {
   khatamTargetDays: number
   qari: string
   readMode: 'belajar' | 'mushaf' | 'hafalan' | 'terjemah'
-  hafal: Record<number, 1> // global ayah numbers marked as memorised
+  hafal: Record<number, 1>
+  bookmarks: { s: number; a: number; t: number }[] // saved ayat, newest first // global ayah numbers marked as memorised
   set: (p: Partial<Settings>) => void
 }
 
@@ -61,6 +62,7 @@ export const useSettings = create<Settings>()(
       qari: 'ar.alafasy',
       readMode: 'belajar',
       hafal: {},
+      bookmarks: [],
       set: (p) => set(p),
     }),
     { name: 'adwam-settings', version: 1 },

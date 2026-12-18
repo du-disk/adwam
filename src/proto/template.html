@@ -426,7 +426,7 @@
 <div data-ayah="{{a.no}}" class="card" style="border-radius: 24px; padding: 16px 18px; background: {{a.bg}}; transition: background .3s">
 <div style="display: flex; justify-content: space-between; align-items: center">
 <button onClick="{{a.mark}}" aria-label="{{a.markLabel}}" style="width: 34px; height: 34px; border-radius: 50%; border: 0; background: {{a.badge}}; color: {{a.badgeFg}}; font-size: 13px; font-weight: 800">{{a.badgeText}}</button>
-<button onClick="{{a.play}}" aria-label="Putar ayat" style="width: 34px; height: 34px; border-radius: 50%; border: 0; background: #F3F3EF; color: #0E5E4A; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></button>
+<div style="display: flex; gap: 6px"><button onClick="{{a.bmToggle}}" aria-label="{{a.bmLabel}}" class="{{a.bmCls}}" style="width: 34px; height: 34px; border-radius: 50%; border: 0; background: {{a.bmBg}}; color: {{a.bmFg}}; display: flex; align-items: center; justify-content: center; transition: background .25s"><svg width="15" height="15" viewBox="0 0 24 24" fill="{{a.bmFill}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"></path></svg></button><button onClick="{{a.play}}" aria-label="Putar ayat" style="width: 34px; height: 34px; border-radius: 50%; border: 0; background: #F3F3EF; color: #0E5E4A; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></button></div>
 </div>
 <div dir="rtl" style="display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 8px">
 <sc-for list="{{a.words}}" as="w" hint-placeholder-count="4">
@@ -533,7 +533,7 @@
 </sc-if>
 <sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
 <div class="glass pop" style="position: fixed; left: 12px; right: 12px; bottom: 18px; z-index: 30; border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 32px rgba(16,24,20,.18)">
-<div style="display: flex; align-items: center; justify-content: space-between"><div style="font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #0E5E4A">AYAT {{selNo}}</div><button onClick="{{closeSel}}" aria-label="Tutup" style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(16,24,20,.06); color: #3B4640; font-size: 16px">×</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><div style="font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #0E5E4A">AYAT {{selNo}}</div><div style="display: flex; gap: 6px"><button onClick="{{selBm}}" aria-label="{{selBmLabel}}" style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: {{selBmBg}}; color: {{selBmFg}}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="{{selBmFill}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"></path></svg></button><button onClick="{{closeSel}}" aria-label="Tutup" style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(16,24,20,.06); color: #3B4640; font-size: 16px">×</button></div></div>
 <div style="font-size: 14px; line-height: 1.55; color: #101814; max-height: 120px; overflow-y: auto">{{selTr}}</div>
 <sc-if value="{{selTafsirOpen}}"><div style="font-size: 13px; line-height: 1.55; color: #2E2616; background: #FBF6EA; border-radius: 14px; padding: 10px 12px; max-height: 180px; overflow-y: auto"><div style="font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #A88B55; margin-bottom: 4px">{{selTafsirSrc}}</div>{{selTafsir}}</div></sc-if>
 <div style="display: flex; gap: 8px">
@@ -580,6 +580,7 @@
 <sc-if value="{{latinOn}}"><div style="font-size: 13px; font-style: italic; line-height: 1.5; color: #5B6660">{{a.lat}}</div></sc-if>
 <div style="display: flex; gap: 8px">
 <button onClick="{{a.play}}" style="height: 40px; padding: 0 14px; border-radius: 99px; border: 0; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap; height: 36px; background: #F3F3EF; color: #0E5E4A">Putar</button>
+<button onClick="{{a.bmToggle}}" class="{{a.bmCls}}" style="height: 36px; padding: 0 14px; border-radius: 99px; border: 0; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap; background: {{a.bmBg}}; color: {{a.bmFg}}">{{a.bmText}}</button>
 <button onClick="{{a.toggleTafsir}}" style="height: 40px; padding: 0 14px; border-radius: 99px; border: 0; font-size: 13px; font-weight: 700; flex: 0 0 auto; white-space: nowrap; height: 36px; background: #FBF6EA; color: #7A5A1E">{{a.tafsirLabel}}</button>
 </div>
 <div style="max-height: {{a.tafsirMax}}; overflow: hidden; transition: max-height .45s cubic-bezier(.2,.8,.2,1)">
