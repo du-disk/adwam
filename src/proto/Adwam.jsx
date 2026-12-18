@@ -90,7 +90,7 @@ export default class Adwam extends DCLogic {
     this.state = { tab: 'home', bView: 'map', qView: 'list', stage: 'learn', step: 0, qIdx: 0, firstTry: true, score: 0, recCount: 0, playing: false, recording: false, recorded: false, pick: null,
       y: 0, sheet: null, rule: null, word: '', tafsir: {}, seen: {}, playAyat: null,
       navBump: false, navMin: false, fab: false, carIdx: nextIdx, carPos: nextIdx, rainMore: false, refUrl: null, refLabel: '', refLoaded: false, wx: null, wxDemo: -1, wxFail: false, flipped: false,
-      sunTab: 0, tEdit: false, sedTEdit: false, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
+      sunTab: 0, badgeSel: null, tEdit: false, sedTEdit: false, sedCat: 0, sedAmt: 20000, sedDay: now.getDate(), ppMode: now.getHours() < 15 ? 'pagi' : 'petang', ppIdx: 0, ppCount: 0, ppDone: {}, wkDay: mondayIdx, qSeg: 0, ayIdx: 0, ayPlay: false, bDay: mondayIdx, streakFlip: false, segSel: null, holdIdx: null, scrubIdx: null, navPress: false, bumpKey: false, seOn: false,
       sView: 'jadwal', heading: 0, hCont: 0, kAnim: false, compass: false, kNoComp: false, kGot: false, kAsk: false, dzIdx: 0, dzCount: 0, dzBump: false, dzDone: false,
       seg: 1, toast: '', toastOn: false, coinKey: false, cofIdx: 1,
       lessonId: null, quizSet: [], t0: 0, lessonTime: '0:00', surahN: 1, surahData: null, names: null, locBusy: false };
@@ -1261,9 +1261,32 @@ export default class Adwam extends DCLogic {
         const got = B.filter((b) => b[2]).length, sw = (on, k) => ({ [k + 'Track']: on ? '#2F6F5A' : '#DCDDD6', [k + 'Knob']: on ? '22px' : '2px' });
         const cof = [[1, 15000], [2, 25000], [3, 50000]], ci = cofSel;
         const notifOn = WAJIB.some((k) => st.notify[k]) || st.notify.ngaji;
-        return Object.assign({ openProfil: () => { vib(5); top(); set({ tab: 'profil', y: 0, navMin: false }); }, goHome: go('home'), backProfil: () => this.back(go('home')),
+        return Object.assign({ openProfil: () => { vib(5); top(); set({ tab: 'profil', y: 0, navMin: false }); }, pSholat: go('sholat', { sView: 'jadwal' }), pJuz: go('quran', { qView: 'list' }), pLesson: go('belajar', { bView: 'map' }), goHome: go('home'), backProfil: () => this.back(go('home')),
           fullName: (d.profile && d.profile.name) || 'Sahabat Adwam', accountLine: DEMO ? 'Mode coba · data tersimpan di HP ini' : 'Akun Google',
-          badges: B.map((b) => ({ name: b[0], icon: b[1], op: b[2] ? 1 : 0.45, fill: b[2] ? '#E6EDE8' : '#F3F3EF', stroke: b[2] ? '#2F6F5A' : '#D3DDD7', ic: b[2] ? '#2F6F5A' : '#8E9590', pick: () => { vib(5); set({ bumpKey: !s.bumpKey }); toast(b[2] ? 'Lencana: ' + b[0] : 'Belum terbuka: ' + b[0]); } })),
+          ...(() => {
+            const maxDay = Math.max(0, ...weekDates.map((dt) => WAJIB.filter((k) => d.prayerWeek.some((r) => r.date === dt && r.key === k)).length));
+            // [current, target, unit, how to earn, where to go]
+            const P = [
+              [Math.min(7, d.streak.best), 7, 'hari', 'Belajar, membaca, atau berdzikir 7 hari berturut-turut.', go('belajar', { bView: 'map' })],
+              [Math.min(juzSize[0], juzRead[0]), juzSize[0], 'ayat', 'Baca seluruh ayat juz 1 di tab Quran.', go('quran', { qView: 'list' })],
+              [t1.filter((l) => doneL.has(l.id)).length, Math.max(1, t1.length), 'pelajaran', 'Selesaikan semua pelajaran Tahap 1 (huruf hijaiyah).', go('belajar', { bView: 'map' })],
+              [allAct.some((a) => a.dzikir_bada > 0) ? 1 : 0, 1, 'kali', 'Selesaikan dzikir setelah sholat sekali.', go('sholat', { sView: 'tasbih' })],
+              [allAct.some((a) => a.dzikir_pagi && a.dzikir_petang) ? 1 : 0, 1, 'hari', 'Baca dzikir pagi dan petang di hari yang sama.', go('sholat', { sView: 'pp' })],
+              [Math.min(5, sedDays), 5, 'hari', 'Catat sedekah di 5 hari berbeda dalam sebulan.', go('catatan', { seg: 1 })],
+              [Math.min(5, maxDay), 5, 'sholat', 'Catat kelima sholat wajib dalam satu hari.', go('sholat', { sView: 'jadwal' })]];
+            const list = B.map((b, i) => { const p = P[i], r = b[2] ? 1 : Math.min(1, p[0] / p[1]); return { i, name: b[0], icon: b[1], got: b[2], r, cur: b[2] ? p[1] : p[0], max: p[1], unit: p[2], how: p[3], go: p[4] }; });
+            const near = list.filter((x) => !x.got).sort((a, b) => b.r - a.r)[0];
+            const sel = s.badgeSel != null ? list[s.badgeSel] : null;
+            return {
+              badges: list.map((b) => ({ name: b.name, icon: b.icon, op: b.got ? 1 : 0.6, fill: b.got ? '#E6EDE8' : '#F3F3EF', stroke: b.got ? '#2F6F5A' : '#D3DDD7', ic: b.got ? '#2F6F5A' : '#8E9590',
+                barW: Math.max(4, b.r * 100).toFixed(0) + '%', barBg: b.got ? '#2F6F5A' : '#C9B37E', prog: b.got ? 'Terbuka' : b.cur + '/' + b.max,
+                pick: () => { vib(5); set({ badgeSel: b.i, sheet: 'badge' }); } })),
+              nearOn: !!near, nearName: near ? near.name : '', nearProg: near ? near.cur + ' dari ' + near.max + ' ' + near.unit : '', nearW: near ? Math.max(4, near.r * 100).toFixed(0) + '%' : '0%', nearIcon: near ? near.icon : '', nearTap: () => { if (near) { vib(5); set({ badgeSel: near.i, sheet: 'badge' }); } },
+              sheetBadge: s.sheet === 'badge' && !!sel, bsName: sel ? sel.name : '', bsIcon: sel ? sel.icon : '', bsGot: !!(sel && sel.got), bsNot: !!(sel && !sel.got), bsHow: sel ? sel.how : '',
+              bsProg: sel ? (sel.got ? 'Alhamdulillah, lencana ini sudah terbuka.' : sel.cur + ' dari ' + sel.max + ' ' + sel.unit) : '', bsW: sel ? Math.max(4, sel.r * 100).toFixed(0) + '%' : '0%',
+              bsGo: () => { if (sel) { set({ sheet: null }); sel.go(); } },
+            };
+          })(),
           badgeText: got + ' dari ' + B.length + ' terbuka', badgeCls: s.bumpKey ? 'tA' : 'tB',
           mushafX: st.mushafStyle === 'madinah' ? '100%' : '0%', mushafId: () => setS({ mushafStyle: 'indonesia' }), mushafMd: () => setS({ mushafStyle: 'madinah' }),
           arSize: st.arabicSize, arSizePx: st.arabicSize + 'px', onArSize: (e) => setS({ arabicSize: Number(e.target.value) }),
