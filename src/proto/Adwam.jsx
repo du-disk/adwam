@@ -1017,7 +1017,7 @@ export default class Adwam extends DCLogic {
         const hDone = hm ? !!(hm === 'pagi' ? d.act.dzikir_pagi : d.act.dzikir_petang) : false, hSame = s.ppMode === hm;
         const hCnt = hDone ? hN : hSame ? Object.keys(s.ppDone).length : 0;
         const homePP = { homePPOn: !!hm && hN > 0, homePPTitle: hm === 'pagi' ? 'Dzikir pagi' : 'Dzikir petang', homePPSub: hDone ? 'Sudah dibaca hari ini. Barakallahu fiik.' : hCnt ? hCnt + ' dari ' + hN + ' bacaan · lanjutkan' : hN + ' bacaan · ' + (hm === 'pagi' ? 'sebelum Dzuhur' : 'sebelum Isya'),
-          homePPBtn: hDone ? 'Selesai' : hCnt ? 'Lanjut' : 'Mulai', homePPBtnBg: hDone ? '#E4EEE9' : '#2F6F5A', homePPBtnFg: hDone ? '#2F6F5A' : '#FFFFFF', homePPW: (hN ? Math.round((hCnt / hN) * 100) : 0) + '%',
+          homePPBtn: hDone ? 'Selesai' : hCnt ? 'Lanjut' : 'Mulai', homePPBtnBg: hDone ? '#E4EEE9' : '#2F6F5A', homePPBtnFg: hDone ? '#2F6F5A' : '#FFFFFF', homePPW: (hN ? Math.round((hCnt / hN) * 100) : 0) + '%', homePPProg: hCnt > 0 && !hDone, homePPPad: hCnt > 0 && !hDone ? '14px 14px 16px' : '14px',
           homePPBg: hm === 'pagi' ? 'linear-gradient(135deg, #FBF3E2 0%, #F3F3EF 100%)' : 'linear-gradient(135deg, #E8ECEF 0%, #F3F3EF 100%)',
           openHomePP: go('sholat', Object.assign({ sView: 'pp', ppMode: hm || 'pagi' }, hSame ? {} : { ppIdx: 0, ppCount: 0, ppDone: {} })) };
         return { ...homePP, ppShort: ((pg ? d.act.dzikir_pagi : d.act.dzikir_petang) ? 'Selesai' : (pg ? 'Pagi ' : 'Petang ') + doneN + '/' + N), ppSub: doneN + ' dari ' + N + ' selesai · ' + (pg ? 'setelah Subuh' : 'setelah Ashar'), ppTileSub: (pg ? 'Pagi' : 'Petang') + ' · ' + ((pg ? d.act.dzikir_pagi : d.act.dzikir_petang) ? 'selesai hari ini' : doneN + '/' + N + ' selesai'), ppSegX: pg ? '0%' : '100%',
