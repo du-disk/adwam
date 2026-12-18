@@ -1106,8 +1106,26 @@ export default class Adwam extends DCLogic {
         const AN = [[d.times.subuh.getTime() - 40 * 60000, 0], [d.times.subuh.getTime(), 0.02], [d.times.dzuhur.getTime(), 0.49], [d.times.ashar.getTime(), 0.70], [d.times.maghrib.getTime(), 0.88], [d.times.isya.getTime(), 0.96], [d.times.isya.getTime() + 3 * 3600000, 1]];
         const fr = (t) => { if (t <= AN[0][0]) return 0; for (let k = 1; k < AN.length; k++) if (t <= AN[k][0]) return AN[k - 1][1] + (AN[k][1] - AN[k - 1][1]) * (t - AN[k - 1][0]) / (AN[k][0] - AN[k - 1][0]); return 1; };
         const nowF = fr(now.getTime()), P = (f) => [161 - 145 * Math.cos(Math.PI * f), 100 - 82 * Math.sin(Math.PI * f)];
-        const o = {}; WAJIB.forEach((k, i) => { const p = P(fr(d.times[k].getTime())), done = doneSet.has(k), nx = i === nextIdx && !nextTomorrow; o['pd' + i + 'x'] = p[0].toFixed(1); o['pd' + i + 'y'] = p[1].toFixed(1); o['pd' + i + 'ty'] = (p[1] - 13).toFixed(1); o['pd' + i + 'r'] = nx ? 7 : 5; o['pd' + i + 'c'] = done ? '#E3CD9A' : nx ? '#FFFFFF' : 'rgba(255,255,255,.35)'; });
+        const o = {}; WAJIB.forEach((k, i) => { const p = P(fr(d.times[k].getTime())), done = doneSet.has(k), nx = i === nextIdx && !nextTomorrow; o['pd' + i + 'x'] = p[0].toFixed(1); o['pd' + i + 'y'] = p[1].toFixed(1); const prev = i > 0 ? P(fr(d.times[WAJIB[i - 1]].getTime())) : null, close = prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) < 34; o['pd' + i + 'ty'] = (close ? p[1] + 20 : p[1] - 13).toFixed(1); o['pd' + i + 'r'] = nx ? 7 : 5; o['pd' + i + 'c'] = done ? '#E3CD9A' : nx ? '#FFFFFF' : 'rgba(255,255,255,.35)'; });
         const np = P(nowF), sp = P(0); o.nowX = np[0].toFixed(1); o.nowY = np[1].toFixed(1); o.arcDone = 'M' + sp[0].toFixed(1) + ' ' + sp[1].toFixed(1) + 'A145 82 0 0 1 ' + o.nowX + ' ' + o.nowY; o.countdown = fmt(secs);
+        { const hh = Math.floor(secs / 3600), mm = Math.floor((secs % 3600) / 60), ss = secs % 60;
+          o.cdBig = hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm); o.cdUnit = hh ? 'jam' : 'menit'; o.cdSec = String(ss).padStart(2, '0') + ' dtk';
+          o.cdSub = 'menuju adzan ' + PRAYER_LABEL[d.next.key] + (nextTomorrow ? ' besok' : '');
+          const tt = (k) => d.times[k].getTime(), x = now.getTime();
+          let cur = null, from = 0, to = 0, label = '';
+          if (x < tt('subuh')) { cur = 'isya'; from = tt('isya') - 86400000; to = tt('subuh'); label = 'Masih waktu Isya'; }
+          else if (x < tt('terbit')) { cur = 'subuh'; from = tt('subuh'); to = tt('terbit'); label = 'Waktu Subuh · sampai terbit ' + hhmm(d.times.terbit); }
+          else if (x < tt('dzuhur')) { cur = null; from = tt('terbit'); to = tt('dzuhur'); label = 'Waktu dhuha · menuju Dzuhur'; }
+          else if (x < tt('ashar')) { cur = 'dzuhur'; from = tt('dzuhur'); to = tt('ashar'); label = 'Waktu Dzuhur · sampai ' + hhmm(d.times.ashar); }
+          else if (x < tt('maghrib')) { cur = 'ashar'; from = tt('ashar'); to = tt('maghrib'); label = 'Waktu Ashar · sampai ' + hhmm(d.times.maghrib); }
+          else if (x < tt('isya')) { cur = 'maghrib'; from = tt('maghrib'); to = tt('isya'); label = 'Waktu Maghrib · sampai ' + hhmm(d.times.isya); }
+          else { cur = 'isya'; from = tt('isya'); to = tt('subuh') + 86400000; label = 'Waktu Isya · sampai sebelum Subuh'; }
+          const done = cur && doneSet.has(cur);
+          o.winLabel = label; o.winPct = Math.max(2, Math.min(100, (x - from) / (to - from) * 100)).toFixed(1) + '%';
+          o.winFrom = hhmm(new Date(from)); o.winTo = hhmm(new Date(to));
+          o.winDone = !!done; o.winTodo = !!cur && !done; o.winNone = !cur;
+          o.winCatat = () => { if (cur) { vib([8, 40, 12]); this.setPrayer(cur, true); set({ bumpKey: !s.bumpKey }); toast(PRAYER_LABEL[cur] + ' tercatat · alhamdulillah'); } };
+          o.winDoneText = cur ? PRAYER_LABEL[cur] + ' sudah dicatat' : ''; o.winTodoText = cur ? 'Sudah sholat ' + PRAYER_LABEL[cur] + '?' : ''; }
         o.nextName = PRAYER_LABEL[d.next.key]; o.nextTime = hhmm(d.next.at); o.placeSub = city + ' · Kemenag RI';
         const wk = weekDates.map((dt) => new Set(d.prayerWeek.filter((r) => r.date === dt).map((r) => r.key)));
         o.weekDone = wk.reduce((a, set2) => a + WAJIB.filter((k) => set2.has(k)).length, 0);
