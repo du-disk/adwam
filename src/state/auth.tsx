@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { DEMO, supabase } from '../lib/supabase'
+import { isNative, nativeGoogleSignIn } from '../lib/native'
 import { startSyncLoop, stopSyncLoop } from '../lib/sync'
 import { refreshContent } from '../lib/content'
 
@@ -80,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(p)
         return
       }
+      if (isNative) return nativeGoogleSignIn()
       await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
     },
     async signOut() {

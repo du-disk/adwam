@@ -1,0 +1,72 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v4
+
+      - run: npm ci
+
+      - name: Adzan sound (optional, native-assets/adzan.mp3)
+        run: |
+          if [ -f native-assets/adzan.mp3 ]; then
+            mkdir -p android/app/src/main/res/raw
+            cp native-assets/adzan.mp3 android/app/src/main/res/raw/adzan.mp3
+            echo "VITE_ADZAN_SOUND=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build web app
+        run: npx tsc -b && npx vite build --mode native
+
+      - run: npx cap sync android
+
+      - name: Signing key (optional secrets)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/adwam.keystore"
+            echo "ADWAM_KEYSTORE=$RUNNER_TEMP/adwam.keystore" >> "$GITHUB_ENV"
+            echo "ADWAM_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: APK is signed with a throwaway debug key."
+          fi
+
+      - name: Build APK
+        env:
+          ADWAM_VERSION_CODE: ${{ github.run_number }}
+          ADWAM_VERSION_NAME: 0.1.${{ github.run_number }}
+        run: cd android && ./gradlew --no-daemon assembleRelease
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "adwam-0.1.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adwam-apk-${{ github.run_number }}
+          path: adwam-*.apk
+          retention-days: 30
