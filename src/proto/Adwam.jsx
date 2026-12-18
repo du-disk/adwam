@@ -587,9 +587,9 @@ export default class Adwam extends DCLogic {
 
     // ---- today targets
     const dzOk = (d.act.dzikir_bada || 0) > 0 || !!d.manual.dzikir, sedOk = sedToday || !!d.manual.sedekah;
-    const tabs = [['home', 'Beranda'], ['belajar', 'Belajar'], ['quran', 'Quran'], ['sholat', 'Sholat']];
+    const tabs = [['home', 'Beranda'], ['belajar', 'Belajar'], ['quran', 'Quran'], ['sholat', 'Ibadah']];
     const isLesson = s.tab === 'belajar' && s.bView === 'lesson', isSurah = s.tab === 'quran' && s.qView === 'surah';
-    const titles = { profil: 'Profil', home: 'Beranda', belajar: 'Belajar', quran: 'Quran', sholat: 'Sholat', catatan: 'Catatan' };
+    const titles = { profil: 'Profil', home: 'Beranda', belajar: 'Belajar', quran: 'Quran', sholat: 'Ibadah', catatan: 'Catatan' };
     const tabIdx = Math.max(0, tabs.findIndex((t) => t[0] === s.tab));
     const go = (tab, extra) => () => { top(); vib(6); set(Object.assign({ tab: tab, y: 0, pick: null, recording: false, sheet: null, playAyat: null, navBump: !s.navBump, navMin: false, fab: false }, extra || {})); };
     const icons = { home: 'M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-4a2.5 2.5 0 0 0-5 0v4H5a1 1 0 0 1-1-1z', belajar: 'M6 21V10a6 6 0 0 1 12 0v11zM12 8.5v8M3 21h18', quran: 'M3.5 6.5c3-1.3 5.8-.9 8.5 1 2.7-1.9 5.5-2.3 8.5-1v10c-3-1.3-5.8-.9-8.5 1-2.7-1.9-5.5-2.3-8.5-1zM12 7.5v10M6 21l6-3.5 6 3.5', sholat: 'M12 3c.5 2.5 5 3.5 5 8H7c0-4.5 4.5-5.5 5-8zM5 21v-8h14v8M10 21v-3.5a2 2 0 0 1 4 0V21M3 21h18' };
@@ -605,10 +605,10 @@ export default class Adwam extends DCLogic {
     this.navGoFn = navGo;
     const openSurahSe = (n, ayah) => this.seGo('q' + n, () => this.openSurah(n, ayah), 'surah');
     const IC = { moon: 'M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z', target: 'M12 3l2.2 3.8L18.4 6l-.8 4.2L21 12l-3.4 1.8.8 4.2-4.2-.8L12 21l-2.2-3.8-4.2.8.8-4.2L3 12l3.4-1.8L5.6 6l4.2.8z', coin: 'M9 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 13v6M17.5 2.5a4 4 0 1 0 3.5 6 3.2 3.2 0 0 1-3.5-6z', box: 'M4 9h16v11H4zM6 9V6h12v3M12 12.5a2 2 0 1 0 1.6 3.2 1.6 1.6 0 0 1-1.6-3.2z', play: 'M8 5v14l11-7z', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', book: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-2h12', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', clock: icons.sholat, compass: 'M5 8l7-4 7 4v9l-7 4-7-4zM5 8l7 4 7-4M12 12v9M5 11.5l7 4 7-4', ring: 'M12 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 17v2.5M10.5 21.5h3M12 3v0M5.5 7.5v0M18.5 7.5v0', plus: 'M12 5v14M5 12h14', check: 'M5 12l5 5 9-10' };
-    const holdMap = [['BERANDA', [['Profil', () => set({ tab: 'profil', y: 0 }), IC.target], ['Target hari ini', go('home'), IC.target], ['Catat sedekah', go('catatan', { seg: 1 }), IC.coin], ['Setoran kurban', go('catatan', { seg: 2 }), IC.box]]],
+    const holdMap = [['BERANDA', [['Target hari ini', go('home'), IC.target], ['Sedekah & kurban', go('catatan', { seg: 1 }), IC.coin], ['Profil & pengaturan', () => set({ tab: 'profil', y: 0, holdIdx: null }), IC.list]]],
       ['BELAJAR', [['Lanjut pelajaran', startLesson, IC.play], ['Peta tahap', go('belajar', { bView: 'map' }), IC.map]]],
       ['QURAN', [['Lanjut ' + lastSurahName, () => this.openSurah(lastSurah, nextAyat), IC.book], ['Daftar surah', go('quran', { qView: 'list' }), IC.list]]],
-      ['SHOLAT', [['Jadwal sholat', go('sholat', { sView: 'jadwal' }), IC.clock], ['Arah kiblat', go('sholat', { sView: 'kiblat' }), IC.compass], ['Dzikir', go('sholat', { sView: 'tasbih' }), IC.ring], ['Dzikir pagi petang', go('sholat', { sView: 'pp' }), IC.target], ['Puasa', go('sholat', { sView: 'puasa', fmOff: 0 }), IC.moon]]]];
+      ['IBADAH', [['Jadwal sholat', go('sholat', { sView: 'jadwal' }), IC.clock], ['Dzikir', go('sholat', { sView: 'tasbih' }), IC.ring], ['Dzikir pagi petang', go('sholat', { sView: 'pp' }), IC.target], ['Puasa', go('sholat', { sView: 'puasa', fmOff: 0 }), IC.moon], ['Arah kiblat', go('sholat', { sView: 'kiblat' }), IC.compass]]]];
     const hI = s.holdIdx === null ? 0 : s.holdIdx, hC = 20 + (hI + 0.5) * 69, hL = Math.max(16, Math.min(144, hC - 115));
     const dayFrac = (sholatN / 5 + tilN / TIL_TARGET + belN / belTarget + (dzOk ? 1 : 0) + (sedOk ? 1 : 0)) / 5;
     const todayDone = [sholatN >= 5, tilN >= TIL_TARGET, belN >= belTarget, dzOk, sedOk].filter(Boolean).length;
@@ -673,7 +673,7 @@ export default class Adwam extends DCLogic {
         const before = dz.slice(0, dzIdx).reduce((a, x) => a + x.target, 0), dzTotal = s.dzDone ? total : before + s.dzCount;
         return { dz: curDz, dzCount: s.dzCount, dzActive: !s.dzDone, dzDone: s.dzDone, dzArSize: curDz.ar.length > 40 ? '22px' : '46px',
           dzOffset: (188.5 * (1 - s.dzCount / curDz.target)).toFixed(1), dzMiniOffset: (125.7 * (1 - dzTotal / total)).toFixed(1),
-          dzSub: dzOk ? 'Selesai hari ini' : "Ba'da sholat · " + dzTotal + '/' + total,
+          dzSub: dzOk ? 'Selesai hari ini' : "Ba'da sholat · " + dzTotal + '/' + total, dzShort: dzOk ? 'Selesai' : dzTotal + '/' + total,
           dzSteps: dz.map((x, i) => ({ bg: s.dzDone || i < dzIdx ? '#0E5E4A' : i === dzIdx ? '#7FC4A8' : '#DCDDD6' })),
           tapClass: s.dzBump ? 'tA' : 'tB',
           tap: () => { const c = s.dzCount + 1; vib(8); if (c >= curDz.target) { if (dzIdx < dz.length - 1) { set({ dzIdx: dzIdx + 1, dzCount: 0, dzBump: !s.dzBump }); toast('Lanjut: ' + dz[dzIdx + 1].lat.split(',')[0]); } else { set({ dzDone: true, dzCount: c }); bumpActivity((a) => ({ dzikir_bada: (a.dzikir_bada || 0) + 1 })); } } else set({ dzCount: c, dzBump: !s.dzBump }); },
@@ -687,7 +687,7 @@ export default class Adwam extends DCLogic {
       setRoot: (el) => { this.rootEl = el; }, setLayer: (el) => { this.ml = el; }, rootCls: s.seOn ? 'se' : '',
       heroZoom: 1, heroFade: (1 - clamp(y / 330) * 0.45).toFixed(2), greetOp: (1 - clamp(y / 110)).toFixed(2), greetY: (-y * 0.5).toFixed(1),
       qKiblat: () => this.seGo('kiblat', go('sholat', { sView: 'kiblat' })), qDzikir: () => this.seGo('dzikir', go('sholat', { sView: 'tasbih' })),
-      qSedekah: () => this.seGo('sedekah', go('catatan', { seg: 1 })), qKhatam: () => this.seGo('khatam', go('quran', { qView: 'list' })),
+      qSedekah: () => this.seGo('sedekah', go('catatan', { seg: 1 })), qKhatam: () => this.seGo('khatam', go('quran', { qView: 'list' })), qPuasa: go('sholat', { sView: 'puasa', fmOff: 0 }),
       r1: (364.4 * (1 - sholatN / 5)).toFixed(1), r2: (276.5 * (1 - tilN / TIL_TARGET)).toFixed(1), r3: (188.5 * (1 - belN / belTarget)).toFixed(1),
       dayRing: (163.4 * (1 - dayFrac)).toFixed(1),
       ...(() => {
@@ -711,7 +711,7 @@ export default class Adwam extends DCLogic {
       holdLeft: hL + 'px', holdOrigin: (hC - hL).toFixed(0) + 'px 110%', holdTitle: holdMap[hI][0],
       holdItems: holdMap[hI][1].map((h) => ({ label: h[0], icon: h[2], go: () => { set({ holdIdx: null }); h[1](); } })),
       fabDim: s.fab ? 1 : 0, fabEvents: s.fab ? 'auto' : 'none', fabRot: s.fab ? '135deg' : '0deg', fabBg: s.fab ? '#101814' : 'rgba(255,255,255,.64)', fabFg: s.fab ? '#FFFFFF' : '#0E5E4A',
-      fabItems: [['Catat sedekah', go('catatan', { seg: 1 }), '#2F6F5A', IC.coin], ['Setoran kurban', go('catatan', { seg: 2 }), '#A88B55', IC.box], ['Dzikir', go('sholat', { sView: 'tasbih' }), '#5E8C78', IC.ring], ['Arah kiblat', go('sholat', { sView: 'kiblat' }), '#4A5A66', IC.compass]].map((f, i) => ({ label: f[0], go: f[1], bg: f[2], icon: f[3], op: s.fab ? 1 : 0, ty: s.fab ? '0px' : '18px', sc: s.fab ? 1 : 0.7, delay: s.fab ? ((3 - i) * 45) + 'ms' : '0ms' })),
+      fabItems: [['Catat sholat', () => { set({ fab: false }); logPrayer(); }, '#2F6F5A', IC.check], ['Catat sedekah', go('catatan', { seg: 1 }), '#5E8C78', IC.coin], ['Setoran kurban', go('catatan', { seg: 2 }), '#A88B55', IC.box], ['Catat puasa', go('sholat', { sView: 'puasa', fmOff: 0, sheet: 'fast', fastSel: null }), '#4A5A66', IC.moon]].map((f, i) => ({ label: f[0], go: f[1], bg: f[2], icon: f[3], op: s.fab ? 1 : 0, ty: s.fab ? '0px' : '18px', sc: s.fab ? 1 : 0.7, delay: s.fab ? ((3 - i) * 45) + 'ms' : '0ms' })),
       isHome: s.tab === 'home', isMap: s.tab === 'belajar' && s.bView === 'map', isLesson: isLesson, isQuranList: s.tab === 'quran' && s.qView === 'list', isSurah: isSurah, isSholat: s.tab === 'sholat', isCatatan: s.tab === 'catatan', isProfil: s.tab === 'profil',
       titleOpacity: (1 - clamp(y / 70)).toFixed(2), titleScale: (1 - clamp(y / 70) * 0.08).toFixed(3),
       heroY: (y * 0.35).toFixed(1), heroScale: (1 + clamp(y / 400) * 0.12).toFixed(3), sunY: (y * 0.6).toFixed(1),
@@ -969,7 +969,7 @@ export default class Adwam extends DCLogic {
         const ramGrid = Array.from({ length: ram.days }, (_, i) => { const dd = addDays(ram.start, i), k = dayKey(dd), done = !!P.done[k], isT = k === tk; return { n: i + 1, bg: done ? '#2F6F5A' : isT ? '#FFFFFF' : 'rgba(255,255,255,.12)', fg: done ? '#FFFFFF' : isT ? '#24443B' : 'rgba(255,255,255,.75)', tap: () => { vib(5); set({ sheet: 'fast', fastSel: k }); } }; });
         const ramDone = ramGrid.filter((x) => x.bg === '#2F6F5A').length;
         const view = {
-          openPuasa: openPuasa(), backPuasa: () => this.back(() => sv('jadwal')()), isPuasa: s.sView === 'puasa',
+          openPuasa: openPuasa(), puasaShort: ti.kinds.includes('ramadhan') ? 'Hari ke-' + ram.dayNo : fastingToday ? 'Hari ini' : tm.kinds.length && !tm.forbid ? 'Besok' : 'H-' + ramDays, backPuasa: () => this.back(() => sv('jadwal')()), isPuasa: s.sView === 'puasa',
           puasaSub: hLabel(ti.hijri) + (off ? ' (disesuaikan ' + (off > 0 ? '+' : '') + off + ')' : ''),
           puasaTile: ti.kinds.includes('ramadhan') ? 'Ramadhan hari ke-' + ram.dayNo : fastingToday ? 'Hari ini ' + labelOf(ti, todayKind).toLowerCase() : tm.kinds.length && !tm.forbid ? 'Besok ' + DAYN[tm.date.getDay()] + ' · ' + labelOf(tm, tmKind).replace('Puasa ', '') : 'Ramadhan ± ' + ramDays + ' hari lagi',
           inRam: ram.inRamadhan, notRam: !ram.inRamadhan, ramTitle: ram.inRamadhan ? 'Ramadhan hari ke-' + ram.dayNo : 'Ramadhan ' + (hijriOfYear(ram.start)) + ' H',
@@ -1020,7 +1020,7 @@ export default class Adwam extends DCLogic {
           homePPBtn: hDone ? 'Selesai' : hCnt ? 'Lanjut' : 'Mulai', homePPBtnBg: hDone ? '#E4EEE9' : '#2F6F5A', homePPBtnFg: hDone ? '#2F6F5A' : '#FFFFFF', homePPW: (hN ? Math.round((hCnt / hN) * 100) : 0) + '%',
           homePPBg: hm === 'pagi' ? 'linear-gradient(135deg, #FBF3E2 0%, #F3F3EF 100%)' : 'linear-gradient(135deg, #E8ECEF 0%, #F3F3EF 100%)',
           openHomePP: go('sholat', Object.assign({ sView: 'pp', ppMode: hm || 'pagi' }, hSame ? {} : { ppIdx: 0, ppCount: 0, ppDone: {} })) };
-        return { ...homePP, ppSub: doneN + ' dari ' + N + ' selesai · ' + (pg ? 'setelah Subuh' : 'setelah Ashar'), ppTileSub: (pg ? 'Pagi' : 'Petang') + ' · ' + ((pg ? d.act.dzikir_pagi : d.act.dzikir_petang) ? 'selesai hari ini' : doneN + '/' + N + ' selesai'), ppSegX: pg ? '0%' : '100%',
+        return { ...homePP, ppShort: ((pg ? d.act.dzikir_pagi : d.act.dzikir_petang) ? 'Selesai' : (pg ? 'Pagi ' : 'Petang ') + doneN + '/' + N), ppSub: doneN + ' dari ' + N + ' selesai · ' + (pg ? 'setelah Subuh' : 'setelah Ashar'), ppTileSub: (pg ? 'Pagi' : 'Petang') + ' · ' + ((pg ? d.act.dzikir_pagi : d.act.dzikir_petang) ? 'selesai hari ini' : doneN + '/' + N + ' selesai'), ppSegX: pg ? '0%' : '100%',
           ppPagi: () => set({ ppMode: 'pagi', ppIdx: 0, ppCount: 0, ppDone: {} }), ppPetang: () => set({ ppMode: 'petang', ppIdx: 0, ppCount: 0, ppDone: {} }),
           ppSteps: D.map((x, k) => ({ bg: s.ppDone[k] ? '#2F6F5A' : k === i ? '#9DBFAF' : '#DCDDD6', go: () => set({ ppIdx: k, ppCount: 0 }) })),
           ppLat: dd.lat, ppNo: (i + 1) + '/' + N, ppTitle: dd.title.toUpperCase(), ppTimes: dd.n + 'x', ppAr: dd.ar, ppId: dd.id, ppSize: dd.ar.length > 120 ? '20px' : dd.ar.length > 60 ? '25px' : '32px', ppCls: s.bumpKey ? 'tA' : 'tB', ppGrade: dd.g,
