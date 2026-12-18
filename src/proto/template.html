@@ -69,6 +69,21 @@
 </sc-if>
 </div>
 </sc-if>
+<button onClick="{{openLesson}}" class="card" style="position: relative; overflow: hidden; text-align: left; border: 0; border-radius: 28px; padding: 16px; color: #101814; display: flex; gap: 14px; align-items: center">
+<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" style="position: absolute; right: -30px; top: -34px; pointer-events: none"><g transform="translate(60 60) scale(1.8)" fill="none" stroke="#2F6F5A" stroke-width="1.2" opacity=".10"><rect x="-14" y="-14" width="28" height="28"></rect><rect x="-14" y="-14" width="28" height="28" transform="rotate(45)"></rect><circle r="7"></circle></g></svg>
+<div data-se-src="lesson" style="position: relative; width: 78px; height: 92px; flex: 0 0 auto; border-radius: 40px 40px 16px 16px; background: linear-gradient(180deg, #E6EDE8, #DCE6DF); display: flex; align-items: center; justify-content: center; overflow: hidden"><svg width="78" height="92" viewBox="0 0 78 92" aria-hidden="true" style="position: absolute; inset: 0"><g transform="translate(39 22) scale(.7)" fill="none" stroke="#2F6F5A" stroke-width="1.2" opacity=".12"><rect x="-14" y="-14" width="28" height="28"></rect><rect x="-14" y="-14" width="28" height="28" transform="rotate(45)"></rect><circle r="7"></circle></g></svg><span class="ar" style="position: relative; font-size: 50px; line-height: 1; color: #2F6F5A; margin-top: 10px">{{lessonGlyph}}</span></div>
+<div style="position: relative; flex: 1; min-width: 0">
+<div style="font-size: 12px; font-weight: 700; color: #2F6F5A; letter-spacing: .06em">LANJUT BELAJAR · TAHAP {{curTahap}}</div>
+<div style="font-size: 18px; font-weight: 800; margin-top: 3px">{{lessonTitle}}</div>
+<div style="display: flex; gap: 6px; margin-top: 8px">
+<sc-for list="{{lessonDots}}" as="ld" hint-placeholder-count="3">
+<span class="ar" style="width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; background: {{ld.bg}}; color: {{ld.fg}}">{{ld.ar}}</span>
+</sc-for>
+<span style="align-self: center; font-size: 12px; color: #5B6660; margin-left: 2px">{{lessonMin}} menit</span>
+</div>
+</div>
+<div style="position: relative; width: 56px; height: 56px; flex: 0 0 auto"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="28" cy="28" r="25" fill="none" stroke="#E6EDE8" stroke-width="3"></circle><circle cx="28" cy="28" r="25" fill="none" stroke="#2F6F5A" stroke-width="3" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="{{lessonRing}}" transform="rotate(-90 28 28)" style="transition: stroke-dashoffset .8s cubic-bezier(.3,1.2,.4,1)"></circle></svg><div style="position: absolute; inset: 6px; border-radius: 50%; background: #2F6F5A; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></div></div>
+</button>
 <div data-coach="today" class="card" style="border-radius: 28px; padding: 18px 18px 8px">
 <div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px"><div style="font-size: 20px; font-weight: 800; letter-spacing: -.02em">Target hari ini</div><div style="font-size: 13px; font-weight: 600; color: #5B6660">{{todaySum}}</div></div>
 <div style="display: flex; align-items: center; gap: 14px; padding: 8px 0 16px">
@@ -97,21 +112,6 @@
 </div>
 </sc-for>
 </div>
-<button onClick="{{openLesson}}" class="card" style="position: relative; overflow: hidden; text-align: left; border: 0; border-radius: 28px; padding: 16px; color: #101814; display: flex; gap: 14px; align-items: center">
-<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" style="position: absolute; right: -30px; top: -34px; pointer-events: none"><g transform="translate(60 60) scale(1.8)" fill="none" stroke="#2F6F5A" stroke-width="1.2" opacity=".10"><rect x="-14" y="-14" width="28" height="28"></rect><rect x="-14" y="-14" width="28" height="28" transform="rotate(45)"></rect><circle r="7"></circle></g></svg>
-<div data-se-src="lesson" style="position: relative; width: 78px; height: 92px; flex: 0 0 auto; border-radius: 40px 40px 16px 16px; background: linear-gradient(180deg, #E6EDE8, #DCE6DF); display: flex; align-items: center; justify-content: center; overflow: hidden"><svg width="78" height="92" viewBox="0 0 78 92" aria-hidden="true" style="position: absolute; inset: 0"><g transform="translate(39 22) scale(.7)" fill="none" stroke="#2F6F5A" stroke-width="1.2" opacity=".12"><rect x="-14" y="-14" width="28" height="28"></rect><rect x="-14" y="-14" width="28" height="28" transform="rotate(45)"></rect><circle r="7"></circle></g></svg><span class="ar" style="position: relative; font-size: 50px; line-height: 1; color: #2F6F5A; margin-top: 10px">{{lessonGlyph}}</span></div>
-<div style="position: relative; flex: 1; min-width: 0">
-<div style="font-size: 12px; font-weight: 700; color: #2F6F5A; letter-spacing: .06em">LANJUT BELAJAR · TAHAP {{curTahap}}</div>
-<div style="font-size: 18px; font-weight: 800; margin-top: 3px">{{lessonTitle}}</div>
-<div style="display: flex; gap: 6px; margin-top: 8px">
-<sc-for list="{{lessonDots}}" as="ld" hint-placeholder-count="3">
-<span class="ar" style="width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; background: {{ld.bg}}; color: {{ld.fg}}">{{ld.ar}}</span>
-</sc-for>
-<span style="align-self: center; font-size: 12px; color: #5B6660; margin-left: 2px">{{lessonMin}} menit</span>
-</div>
-</div>
-<div style="position: relative; width: 56px; height: 56px; flex: 0 0 auto"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="28" cy="28" r="25" fill="none" stroke="#E6EDE8" stroke-width="3"></circle><circle cx="28" cy="28" r="25" fill="none" stroke="#2F6F5A" stroke-width="3" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="{{lessonRing}}" transform="rotate(-90 28 28)" style="transition: stroke-dashoffset .8s cubic-bezier(.3,1.2,.4,1)"></circle></svg><div style="position: absolute; inset: 6px; border-radius: 50%; background: #2F6F5A; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></div></div>
-</button>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <div onClick="{{flipStreak}}" role="button" tabindex="0" aria-label="Istiqamah, ketuk untuk motivasi" style="cursor: pointer; perspective: 900px; height: 196px">
 <div style="position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY({{streakDeg}}); transition: transform .7s cubic-bezier(.3,1.2,.4,1)">
@@ -135,38 +135,19 @@
 </div>
 </div>
 </div>
-<button onClick="{{goKhatam}}" class="card" style="position: relative; overflow: hidden; text-align: left; border: 0; border-radius: 24px; padding: 16px; color: #101814; height: 196px; display: flex; flex-direction: column">
-<div style="font-size: 12px; font-weight: 600; color: #5B6660">Target khatam</div>
-<div style="font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums">{{juzShort}} <span style="font-size: 13px; font-weight: 600; color: #5B6660">/ 30 juz</span></div>
+<button onClick="{{goTilawah}}" class="card" style="position: relative; overflow: hidden; text-align: left; border: 0; border-radius: 24px; padding: 16px; color: #101814; height: 196px; display: flex; flex-direction: column">
+<div style="font-size: 12px; font-weight: 600; color: #5B6660">Lanjut baca</div>
+<div style="font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; line-height: 1.15; padding-right: 40px">{{lastSurahName}}</div>
+<div style="font-size: 13px; color: #5B6660; margin-top: 2px">Ayat {{nextAyat}}</div>
 <div style="flex: 1"></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 700; color: #5B6660; margin-bottom: 5px"><span>Khatam</span><span style="font-variant-numeric: tabular-nums">{{juzShort}}/30 juz</span></div>
 <div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px">
 <sc-for list="{{juzCells}}" as="jc" hint-placeholder-count="30">
-<span style="height: 12px; border-radius: 3px; background: {{jc.bg}}"></span>
+<span style="height: 8px; border-radius: 3px; background: {{jc.bg}}"></span>
 </sc-for>
 </div>
-<div style="font-size: 12px; color: #5B6660; margin-top: 10px">{{khatamHint}}</div>
+<div style="position: absolute; right: 14px; top: 14px; width: 36px; height: 36px; border-radius: 50%; background: #2F6F5A; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></div>
 </button>
-</div>
-<div class="card" style="position: relative; overflow: hidden; border-radius: 24px; padding: 16px 18px">
-<svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true" style="position: absolute; right: -28px; bottom: -40px; pointer-events: none"><g transform="translate(55 55) scale(1.6)" fill="none" stroke="#B8975A" stroke-width="1.2" opacity=".16"><rect x="-14" y="-14" width="28" height="28"></rect><rect x="-14" y="-14" width="28" height="28" transform="rotate(45)"></rect><circle r="7"></circle></g></svg>
-<div style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
-<div><div style="font-size: 12px; font-weight: 600; color: #5B6660">Sedekah bulan ini</div><div class="{{sedCls}}" style="font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums">{{sedekahText}}</div></div>
-<div style="display: flex; align-items: flex-end; gap: 5px; height: 44px">
-<sc-for list="{{sedBars}}" as="sb" hint-placeholder-count="4">
-<div style="display: flex; flex-direction: column; align-items: center; gap: 3px"><div style="width: 14px; height: {{sb.h}}; border-radius: 5px; background: {{sb.bg}}; transition: height .6s cubic-bezier(.3,1.4,.5,1)"></div><span style="font-size: 9px; font-weight: 700; color: #8E9590">{{sb.l}}</span></div>
-</sc-for>
-</div>
-</div>
-<div style="position: relative; display: flex; gap: 8px; margin-top: 12px">
-<sc-for list="{{sedQuick}}" as="sq" hint-placeholder-count="3">
-<button onClick="{{sq.add}}" style="flex: 1; height: 40px; border-radius: 14px; border: 1px solid #E8E1CF; background: #FAF7EF; color: #6E5A33; font-size: 14px; font-weight: 700">{{sq.label}}</button>
-</sc-for>
-<button onClick="{{goSedekah}}" aria-label="Buka catatan sedekah" style="width: 40px; height: 40px; flex: 0 0 auto; border-radius: 14px; border: 0; background: #F1F4F2; color: #3B4640; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
-</div>
-<div style="position: relative; margin-top: 14px">
-<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #5B6660"><span>Tabungan kurban</span><span style="font-variant-numeric: tabular-nums">{{kurbanText}} · {{kurbanPct}}</span></div>
-<div style="height: 6px; border-radius: 9px; background: #F1EDE3; margin-top: 6px; overflow: hidden"><div style="width: {{kurbanPct}}; height: 100%; border-radius: 9px; background: #C4A877; transition: width .8s cubic-bezier(.3,1.2,.4,1)"></div></div>
-</div>
 </div>
 <div class="card" style="border-radius: 26px; padding: 0; overflow: hidden; background: transparent; box-shadow: none">
 <div onClick="{{flip}}" role="button" tabindex="0" aria-label="Balik kartu ayat" style="cursor: pointer; perspective: 1000px; height: 216px; text-align: left">
